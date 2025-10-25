@@ -1,0 +1,12 @@
+python-dotenv
+requests
+pandas>=2.2.2
+yfinance
+matplotlib
+torch
+transformers
+accelerate
+sentencepiece
+PyPDF2
+chromadb
+sentence-transformers

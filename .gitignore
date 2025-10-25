@@ -1,0 +1,10 @@
+# Ignore Python virtual environment
+venv/
+__pycache__/
+*.pyc
+*.log
+*.pkl
+*.sqlite3
+.env
+.env.*
+config/settings.py
