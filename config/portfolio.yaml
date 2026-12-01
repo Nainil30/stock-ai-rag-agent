@@ -1,0 +1,19 @@
+base_currency: USD
+index_fund: VOO
+benchmark: SPY
+starting_cash: 10000
+monthly_deposit: 500          # credited at open of first trading day of each month
+slippage_bps: 5
+fractional_decimals: 6
+min_order_usd: 1
+intent_ttl_days: 30
+defer_max_trading_days: 10
+tax:
+  short_term_rate: 0.24
+  long_term_rate: 0.15
+  ordinary_loss_offset_cap: 3000
+profiles:
+  personal:     { auto_approve: [] }
+  forward_test: { auto_approve: [all] }
+  backtest:     { auto_approve: [all] }
+  demo:         { auto_approve: [all] }

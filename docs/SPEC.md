@@ -394,17 +394,20 @@ cash ≥ 0 · tbill ≥ 0 · every lot qty ≥ 0 · Σ realized + unrealized rec
 ### 9.1 Schema (`rules/schema.py`)
 ```python
 class RuleSpec(BaseModel):
-    id: str                     # "R01".."R20"
-    name: str                   # "monthly_index_buy"
+    id: str  # "R01".."R20"
+    name: str  # "monthly_index_buy"
     enabled: bool = True
-    kind: Literal["scheduled","modifier","blackout","gate","monitor","rebalance","event","invariant"]
-    applies_to: Literal["index","stocks","all"]
-    params: dict[str, Any]      # validated by a per-rule params model
+    kind: Literal[
+        "scheduled", "modifier", "blackout", "gate", "monitor", "rebalance", "event", "invariant"
+    ]
+    applies_to: Literal["index", "stocks", "all"]
+    params: dict[str, Any]  # validated by a per-rule params model
     ablatable: bool
+
 
 class RuleResult(BaseModel):
     rule_id: str
-    decision: Literal["fire","pass","block","defer","modify"]
+    decision: Literal["fire", "pass", "block", "defer", "modify"]
     orders: list[OrderDraft] = []
     modification: dict[str, Any] | None = None
     reason: str

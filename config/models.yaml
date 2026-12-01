@@ -1,0 +1,10 @@
+tasks:
+  rule_compiler:   { model: ${MODEL_BALANCED}, max_tokens: 2000 }
+  research_agent:  { model: ${MODEL_BALANCED}, max_steps: 10 }
+  copilot:         { model: ${MODEL_BALANCED}, max_steps: 12 }
+  weekly_narrator: { model: ${MODEL_FAST} }
+  judge:           { model: ${MODEL_DEEP} }
+pricing_per_mtok:   # fill from Anthropic's pricing page; do not guess
+  claude-haiku-5-5:  { input: null, output: null, cache_read: null, cache_write: null }
+  claude-sonnet-5-5: { input: null, output: null, cache_read: null, cache_write: null }
+  claude-opus-5-5:   { input: null, output: null, cache_read: null, cache_write: null }

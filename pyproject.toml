@@ -1,0 +1,83 @@
+[project]
+name = "stock-agent"
+version = "0.1.0"
+description = "Rule-governed paper-portfolio copilot: plain-English rules, deterministic engine, point-in-time data, cited research agent."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
+    "rich>=13.9",
+    "structlog>=24.4",
+    "typer>=0.15",
+]
+
+[project.scripts]
+stock-agent = "stock_agent.cli:app"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+    "mypy>=1.13",
+    "pandas-stubs>=2.2",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stock_agent"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PTH", "PL", "S"]
+ignore = [
+    "PLR0913", # rule functions legitimately take many params
+    "PLR2004", # thresholds come from the spec; named in params models
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["stock_agent"]
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["stock_agent.rules.*", "stock_agent.portfolio.*", "stock_agent.analytics.*"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not network'"
+markers = [
+    "network: needs network access (never run in CI)",
+]
+
+[tool.coverage.run]
+source = ["stock_agent"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
