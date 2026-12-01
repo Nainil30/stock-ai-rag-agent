@@ -8,8 +8,8 @@ Branch: `feat/rule-governed-portfolio-agent`. PR to `main` opens when the deploy
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-01 |
-| Current phase | A1 — cleanup, scaffold, CI |
-| Last green commit | see `git log` |
+| Current phase | A2 — data layer + ledger (not started) |
+| Last green commit | `159ff6e` (CI green: ruff, mypy, pytest on 3.11/3.12, gitleaks) |
 | Next step | A2: data layer (sources, Parquet cache, DuckDB, PIT fundamentals, calendars, FOMC yaml, DQ, fixtures) + SQLite ledger |
 
 A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC sections listed for the current phase.
@@ -19,7 +19,7 @@ A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC secti
 | # | Scope | Spec § | Acceptance | Status |
 |---|---|---|---|---|
 | A0 [0] | Audit, PLAN.md, secrets scan | 1 | PLAN committed; secrets findings listed | done |
-| A1 [1] | Cleanup, scaffold (uv, pyproject), pre-commit, CI skeleton, CLAUDE.md draft; port SOIC + Weinstein as pure, tested functions | 1, 4, 5, 17 | dead code gone; `ruff`, `ruff format --check`, `mypy src`, `pytest` green locally and in CI | in progress |
+| A1 [1] | Cleanup, scaffold (uv, pyproject), pre-commit, CI skeleton, CLAUDE.md draft; port SOIC + Weinstein as pure, tested functions | 1, 4, 5, 17 | dead code gone; `ruff`, `ruff format --check`, `mypy src`, `pytest` green locally and in CI | done |
 | A2 [2+3] | Data layer (yfinance, SEC EDGAR, FRED DTB3, Ken French, Parquet cache, DuckDB warehouse, PIT fundamentals, calendars, FOMC/regimes/sector yaml, DQ, fixtures < 10 MB) **and** SQLite ledger, fills, corporate actions, valuation, tax lots | 7, 8 | PIT tests pass; `data sync` works live; DQ clean on fixtures; §8.5 property tests pass | todo |
 | A3 [4] | Rules schema, 20 rules, precedence, C1–C14 conflict matrix, hand-authored `rules.yaml` | 9 | all rule tests + C1–C14 pass; coverage ≥ 85% on `rules/`, `portfolio/` | todo |
 | A4 [5] | LangGraph daily run, intents, approvals (HITL interrupt/resume), CLI | 10, 15.1 | interrupt/resume test; `run-daily` on fixtures; idempotent | todo |
