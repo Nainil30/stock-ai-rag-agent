@@ -323,5 +323,135 @@ def report_weekly(
     console.print(f"[dim]{out['markdown']} ({out['source']})[/dim]")
 
 
+# ----------------------------------------------------------------------------- backtests
+backtest_app = typer.Typer(help="Backtests and quant analytics.", invoke_without_command=True)
+app.add_typer(backtest_app, name="backtest")
+
+
+def _lab(rt: Runtime, universe_file: str | None, no_llm: bool, reps: int, workers: int) -> Any:
+    from stock_agent.agents_wiring import backtest_memos  # noqa: PLC0415
+    from stock_agent.backtest.lab import Lab  # noqa: PLC0415
+    from stock_agent.config import load_yaml  # noqa: PLC0415
+
+    if universe_file:
+        universe = list(load_yaml(Path(universe_file))["tickers"])
+    elif rt.profile is Profile.DEMO:
+        universe = sorted(rt.watchlist)
+    else:
+        universe = list(load_yaml(rt.config_dir / "universe_backtest.yaml")["tickers"])
+    return Lab(
+        rt.market,
+        rt.calendar,
+        rt.fomc,
+        rt.portfolio,
+        rt.rules,
+        universe,
+        memos=backtest_memos(rt, no_llm),
+        regimes=rt.regimes,
+        reps=reps,
+        workers=workers,
+    )
+
+
+def _rules_for(rt: Runtime, rules: str) -> Any:
+    from stock_agent.rules.schema import RuleSet  # noqa: PLC0415
+
+    if rules == "current":
+        return rt.rules
+    cand = rt.ledger.candidate(int(rules))
+    if cand is None:
+        _fail(f"no rule candidate {rules}")
+    return RuleSet.from_yaml(cand["rules_yaml"])  # type: ignore[index]
+
+
+@backtest_app.callback()
+def backtest_main(
+    ctx: typer.Context,
+    start: Annotated[str, typer.Option()] = "2015-01-01",
+    end: Annotated[str, typer.Option()] = "2025-12-31",
+    rules: Annotated[str, typer.Option(help="current or a rule-candidate id")] = "current",
+    no_llm: Annotated[
+        bool, typer.Option("--no-llm", help="R18 uses cached/placeholder memos")
+    ] = False,
+    universe: Annotated[str | None, typer.Option(help="YAML with `tickers:`")] = None,
+    full: Annotated[
+        bool, typer.Option("--full", help="Also ablation, sensitivity, walk-forward")
+    ] = False,
+    reps: Annotated[int, typer.Option(help="Bootstrap resamples")] = 2000,
+    workers: Annotated[int, typer.Option()] = 1,
+    profile: ProfileOpt = None,
+) -> None:
+    """Backtest current (or candidate) rules vs the R01-only baseline and write a report."""
+    if ctx.invoked_subcommand is not None:
+        ctx.obj = {
+            "start": start,
+            "end": end,
+            "no_llm": no_llm,
+            "universe": universe,
+            "reps": reps,
+            "workers": workers,
+            "profile": profile,
+        }
+        return
+    from stock_agent.backtest.lab import write_report  # noqa: PLC0415
+
+    rt = _rt(profile or Profile.BACKTEST)
+    lab = _lab(rt, universe, no_llm, reps, workers)
+    lab.rules = _rules_for(rt, rules)
+    s, e = date.fromisoformat(start), date.fromisoformat(end)
+    cur = lab.analyze(lab.run(lab.rules, s, e, "rules"))
+    base = lab.analyze(lab.baseline(s, e))
+    extras: dict[str, Any] = {}
+    if full:
+        extras["ablation"] = lab.ablation("full")
+        extras["sensitivity"] = {g: lab.sensitivity(g, "is") for g in ("stop_x_dip", "trim_x_tech")}
+        extras["walkforward"] = lab.walkforward("stop_x_dip")
+    import sys  # noqa: PLC0415
+
+    command = "stock-agent " + " ".join(sys.argv[1:])
+    out = write_report(
+        rt.reports_dir / "backtest" / cur.result.run_id,
+        lab,
+        cur,
+        base,
+        command=command,
+        warehouse=None if rt.profile is Profile.DEMO else rt.warehouse,
+        **extras,
+    )
+    console.print(out.read_text(encoding="utf-8"))
+    console.print(f"[dim]report: {out}[/dim]")
+
+
+@backtest_app.command("ablation")
+def backtest_ablation(ctx: typer.Context, window: str = "full") -> None:
+    o = ctx.obj
+    rt = _rt(o["profile"] or Profile.BACKTEST)
+    lab = _lab(rt, o["universe"], o["no_llm"], o["reps"], o["workers"])
+    table = lab.ablation(window)
+    out = rt.reports_dir / "backtest" / f"ablation_{window}.csv"
+    table.to_csv(out, index=False)
+    console.print(table.round(4).to_markdown(index=False))
+    console.print(f"[dim]{out}[/dim]")
+
+
+@backtest_app.command("sensitivity")
+def backtest_sensitivity(ctx: typer.Context, grid: str = "stop_x_dip", window: str = "is") -> None:
+    o = ctx.obj
+    rt = _rt(o["profile"] or Profile.BACKTEST)
+    lab = _lab(rt, o["universe"], o["no_llm"], o["reps"], o["workers"])
+    table = lab.sensitivity(grid, window)
+    out = rt.reports_dir / "backtest" / f"sensitivity_{grid}_{window}.csv"
+    table.to_csv(out, index=False)
+    console.print(table.round(4).to_markdown(index=False))
+
+
+@backtest_app.command("walkforward")
+def backtest_walkforward(ctx: typer.Context, grid: str = "stop_x_dip") -> None:
+    o = ctx.obj
+    rt = _rt(o["profile"] or Profile.BACKTEST)
+    lab = _lab(rt, o["universe"], o["no_llm"], o["reps"], o["workers"])
+    _print_json(lab.walkforward(grid))
+
+
 if __name__ == "__main__":  # pragma: no cover
     app()
