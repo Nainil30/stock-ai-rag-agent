@@ -109,9 +109,9 @@ The offline numbers exercise the harnesses and the deterministic guards, not mod
 | live run | canonical EM | paraphrase EM | clarification recall | adversarial rejection |
 |---|---|---|---|---|
 | v1: the model decides ambiguity ([log](docs/EVALS_LIVE_v1.md)) | 0.85 | 0.70 | 0.70 | 1.00 |
-| v2: code decides ambiguity first ([log](docs/EVALS_LIVE.md)) | see log | | | |
+| v2: code decides ambiguity first ([log](docs/EVALS_LIVE.md)) | 0.85 | 0.70 | **1.00** | 1.00 |
 
-v1 missed the spec's live thresholds. The [case study](docs/CASE_STUDY.md#what-failed-and-how-i-fixed-it) explains the fix and why v2 should be read as a development-set number. The retrieval suite and the real-memo thesis metrics need the SEC filing corpus (`kb ingest`), so they show as skipped until it is built. The judge is calibrated against 50 hand-labelled claim/source pairs (`evals/thesis/labels.jsonl`, Cohen's κ reported in live runs).
+Both runs miss the spec's live exact-match thresholds (0.95 / 0.90). The remaining misses share one failure mode: the 8B model flags clear numeric rules as ambiguous and returns no parameters. The [case study](docs/CASE_STUDY.md#what-failed-and-how-i-fixed-it) covers the fix so far and why v2 is a development-set number. The retrieval suite and the real-memo thesis metrics need the SEC filing corpus (`kb ingest`), so they show as skipped until it is built. The judge is calibrated against 50 hand-labelled claim/source pairs (`evals/thesis/labels.jsonl`, Cohen's κ reported in live runs).
 
 ## Model selection
 

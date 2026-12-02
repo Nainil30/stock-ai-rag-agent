@@ -44,7 +44,9 @@ Those offline numbers test the harness and the deterministic guards. The interes
 | run | canonical EM | paraphrase EM | clarification recall | adversarial rejection |
 |---|---|---|---|---|
 | v1 (model decides ambiguity) | 0.85 | 0.70 | 0.70 | 1.00 |
-| v2 (code decides ambiguity) | see [EVALS_LIVE.md](EVALS_LIVE.md) | | | |
+| v2 (code decides ambiguity) | 0.85 | 0.70 | 1.00 | 1.00 |
+
+v2 fixed the under-asking: every vague rule now gets a question. The over-asking remains. On "If tech grows past 35% of the portfolio, trim it back to 30%" the 8B model still says "ambiguous" and returns no parameters, even though both numbers are in the sentence. The next fix is a re-ask when the text contains numbers but the model extracted none, measured on a fresh paraphrase set rather than this one.
 
 ## Backtest and ablation findings
 
