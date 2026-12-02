@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +44,7 @@ from stock_agent.portfolio.models import (
     OrderStatus,
     PortfolioState,
     Realized,
+    RuleEvent,
     WashWindow,
 )
 
@@ -306,7 +307,8 @@ class Ledger:
                 for e in new_events:
                     e.id = -1  # persisted marker; reload assigns real ids
 
-    def load_state(self, profile: str) -> PortfolioState:
+    def load_state(self, profile: str, events_days: int = 14) -> PortfolioState:
+        """Load a profile; recent rule events (last ``events_days`` days) come along read-only."""
         with self.tx() as c:
             acct = (
                 c.execute(select(accounts).where(accounts.c.profile == profile)).mappings().first()
@@ -336,6 +338,27 @@ class Ledger:
             state.nav_history = sorted(
                 (NavPoint(**_strip(r)) for r in rows(nav_daily)), key=lambda n: n.date
             )
+            if events_days and state.nav_history:
+                since = state.nav_history[-1].date - timedelta(days=events_days)
+                q = (
+                    select(rule_events)
+                    .where(rule_events.c.profile == profile, rule_events.c.date >= since)
+                    .order_by(rule_events.c.id)
+                )
+                state.rule_events = [
+                    RuleEvent(
+                        run_id=r["run_id"],
+                        date=r["date"],
+                        rule_id=r["rule_id"],
+                        ticker=r["ticker"],
+                        decision=r["decision"],
+                        reason=r["reason"],
+                        inputs=r["inputs_json"],
+                        trace_id=r["trace_id"],
+                        id=r["id"],
+                    )
+                    for r in c.execute(q).mappings()
+                ]
         state.sync_counters()
         return state
 

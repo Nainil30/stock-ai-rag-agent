@@ -8,7 +8,7 @@ Branch: `feat/rule-governed-portfolio-agent`. PR to `main` opens when the deploy
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-01 |
-| Current phase | A4 — daily graph, intents, approvals, CLI |
+| Current phase | A5 — backtest + quant analytics |
 | Last green commit | `159ff6e` (CI green: ruff, mypy, pytest on 3.11/3.12, gitleaks) |
 | Next step | A2: data layer (sources, Parquet cache, DuckDB, PIT fundamentals, calendars, FOMC yaml, DQ, fixtures) + SQLite ledger |
 

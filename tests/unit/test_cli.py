@@ -20,7 +20,7 @@ def test_init_demo_needs_no_keys(config_dir: Path, tmp_path: Path) -> None:
     result = runner.invoke(app, ["init", "--profile", "demo", "--config-dir", str(config_dir)])
     assert result.exit_code == 0, result.stdout
     assert "ok" in result.stdout
-    assert (tmp_path / "data").is_dir()
+    assert not (tmp_path / "data").exists()  # demo uses an ephemeral directory
 
 
 def test_init_personal_reports_missing_keys(config_dir: Path) -> None:
