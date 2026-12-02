@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from functools import cached_property
 from pathlib import Path
@@ -59,7 +59,6 @@ class LedgerMemos:
 class Runtime:
     settings: Settings
     config_dir: Path
-    _tmp: list[tempfile.TemporaryDirectory[str]] = field(default_factory=list)
 
     @property
     def profile(self) -> Profile:
@@ -97,13 +96,12 @@ class Runtime:
     @property
     def data_dir(self) -> Path:
         if self.profile is Profile.DEMO:
-            if not self._tmp:
-                self._tmp.append(
-                    tempfile.TemporaryDirectory(
-                        prefix="stock-agent-demo-", ignore_cleanup_errors=True
-                    )
-                )
-            return Path(self._tmp[0].name)
+            # one ephemeral directory per process, shared by every demo Runtime (CLI + API)
+            d = os.environ.get("STOCK_AGENT_DEMO_DIR")
+            if not d:
+                d = tempfile.mkdtemp(prefix="stock-agent-demo-")
+                os.environ["STOCK_AGENT_DEMO_DIR"] = d
+            return Path(d)
         self.settings.data_dir.mkdir(parents=True, exist_ok=True)
         return self.settings.data_dir
 
@@ -166,6 +164,6 @@ def build_runtime(
     if profile is not None:
         settings = settings.model_copy(update={"stock_agent_profile": profile})
     cfg_dir = config_dir or settings.config_dir
-    if not cfg_dir.is_absolute() and not cfg_dir.exists():
-        cfg_dir = PACKAGE_ROOT / "config"
+    if not cfg_dir.is_absolute():
+        cfg_dir = cfg_dir.resolve() if cfg_dir.exists() else PACKAGE_ROOT / "config"
     return Runtime(settings=settings, config_dir=cfg_dir)

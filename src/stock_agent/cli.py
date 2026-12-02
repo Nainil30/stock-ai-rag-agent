@@ -453,5 +453,7 @@ def backtest_walkforward(ctx: typer.Context, grid: str = "stop_x_dip") -> None:
     _print_json(lab.walkforward(grid))
 
 
+from stock_agent import cli_agents  # noqa: E402,F401  (registers kb/research/rules/copilot/eval/serve)
+
 if __name__ == "__main__":  # pragma: no cover
     app()

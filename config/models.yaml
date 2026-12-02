@@ -1,10 +1,29 @@
+# LLM routing. Free by default (ADR-0009): local Ollama models; FakeLLM in CI/demo/tests.
+# Set LLM_PROVIDER=anthropic (and ANTHROPIC_API_KEY) to use Claude instead; costs are tracked
+# per call and capped by LLM_MAX_USD_PER_RUN. Final per-task tiers come from
+# `stock-agent eval compare-models` (README model table).
+tiers:
+  ollama:
+    fast: "gemma4:e4b"
+    balanced: "qwen3:8b"
+    deep: "qwen3:8b+think"        # same weights, thinking enabled
+  anthropic:
+    fast: ${MODEL_FAST}
+    balanced: ${MODEL_BALANCED}
+    deep: ${MODEL_DEEP}
+  fake:
+    fast: fake
+    balanced: fake
+    deep: fake
 tasks:
-  rule_compiler:   { model: ${MODEL_BALANCED}, max_tokens: 2000 }
-  research_agent:  { model: ${MODEL_BALANCED}, max_steps: 10 }
-  copilot:         { model: ${MODEL_BALANCED}, max_steps: 12 }
-  weekly_narrator: { model: ${MODEL_FAST} }
-  judge:           { model: ${MODEL_DEEP} }
-pricing_per_mtok:   # fill from Anthropic's pricing page; do not guess
-  claude-haiku-5-5:  { input: null, output: null, cache_read: null, cache_write: null }
-  claude-sonnet-5-5: { input: null, output: null, cache_read: null, cache_write: null }
-  claude-opus-5-5:   { input: null, output: null, cache_read: null, cache_write: null }
+  rule_compiler:   { tier: balanced, max_tokens: 4000 }
+  research_agent:  { tier: balanced, max_tokens: 4000, max_steps: 10 }
+  copilot:         { tier: balanced, max_tokens: 4000, max_steps: 12 }
+  weekly_narrator: { tier: fast, max_tokens: 2000 }
+  judge:           { tier: deep, max_tokens: 1000 }
+# USD per million tokens (Anthropic first-party list prices; cache_write = 5-minute TTL write).
+# Local models cost nothing.
+pricing_per_mtok:
+  claude-haiku-5-5:  { input: 0.10, output: 0.50,  cache_read: 0.01, cache_write: 0.125 }
+  claude-sonnet-5-5: { input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50 }
+  claude-opus-5-5:   { input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00 }

@@ -26,4 +26,4 @@ def test_init_demo_needs_no_keys(config_dir: Path, tmp_path: Path) -> None:
 def test_init_personal_reports_missing_keys(config_dir: Path) -> None:
     result = runner.invoke(app, ["init", "--profile", "personal", "--config-dir", str(config_dir)])
     assert result.exit_code == 1
-    assert "ANTHROPIC_API_KEY" in result.stdout
+    assert "SEC_USER_AGENT" in result.stdout

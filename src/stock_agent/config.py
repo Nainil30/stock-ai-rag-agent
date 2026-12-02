@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str = "http://localhost:3000"
 
+    llm_provider: Literal["ollama", "anthropic", "fake"] = "ollama"
+    ollama_host: str = "http://localhost:11434"
+
     api_token: SecretStr | None = None
     llm_max_usd_per_run: float = Field(default=0.50, ge=0)
 
@@ -64,6 +67,11 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def effective_llm_provider(self) -> str:
+        """Demo always uses the deterministic FakeLLM (no keys, no local model needed)."""
+        return "fake" if self.profile is Profile.DEMO else self.llm_provider
+
+    @property
     def profile(self) -> Profile:
         return self.stock_agent_profile
 
@@ -75,11 +83,9 @@ class Settings(BaseSettings):
         """Env vars a live profile needs that are not set (demo/backtest need none)."""
         if self.profile in (Profile.DEMO, Profile.BACKTEST):
             return []
-        required = {
-            "ANTHROPIC_API_KEY": self.anthropic_api_key,
-            "SEC_USER_AGENT": self.sec_user_agent,
-            "FRED_API_KEY": self.fred_api_key,
-        }
+        required: dict[str, object] = {"SEC_USER_AGENT": self.sec_user_agent}
+        if self.llm_provider == "anthropic":
+            required["ANTHROPIC_API_KEY"] = self.anthropic_api_key
         return [name for name, value in required.items() if value is None]
 
 
