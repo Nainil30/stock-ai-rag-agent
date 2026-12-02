@@ -19,7 +19,7 @@ build/
 !.env.example
 
 # Data and generated artifacts (fixtures live in tests/fixtures/)
-data/
+/data/
 reports/*
 !reports/examples/
 embeddings/
