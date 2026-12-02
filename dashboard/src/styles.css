@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-term-bg text-term-amber font-mono text-[13px]; }
+.panel { @apply bg-term-panel border border-term-line p-3; }
+.h { @apply text-term-dim uppercase tracking-wider text-[11px] mb-2; }
+table.t { @apply w-full border-collapse; }
+table.t th { @apply text-left text-term-dim font-normal border-b border-term-line px-2 py-1 text-[11px] uppercase; }
+table.t td { @apply border-b border-term-line/60 px-2 py-1 align-top; }
+.up { @apply text-term-green; }
+.down { @apply text-term-red; }
+.btn { @apply border border-term-amber px-2 py-0.5 hover:bg-term-amber hover:text-black disabled:opacity-40; }
+.btn-g { @apply border border-term-green text-term-green px-2 py-0.5 hover:bg-term-green hover:text-black; }
+.btn-r { @apply border border-term-red text-term-red px-2 py-0.5 hover:bg-term-red hover:text-black; }
+input, select, textarea { @apply bg-black border border-term-line text-term-amber px-2 py-1 outline-none focus:border-term-amber; }
+pre { @apply whitespace-pre-wrap text-[12px]; }

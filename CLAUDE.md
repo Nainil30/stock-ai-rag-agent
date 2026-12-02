@@ -1,34 +1,44 @@
 # CLAUDE.md
 
-Rule-governed paper-portfolio copilot. Plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. Research agent writes cited memos; rule-tuning copilot runs backtests; weekly narrator summarises.
+Rule-governed paper-portfolio copilot. Plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. A research agent writes cited memos (R18), a rule-tuning copilot runs backtests with bootstrap CIs, a weekly narrator summarises. Free by default (Ollama local models, FakeLLM offline). Paper only.
 
-**Read first:** `docs/SPEC.md` (spec + addendum; addendum wins), `docs/PLAN.md` (current phase, next step), `docs/DECISIONS.md`.
+**Read first:** `docs/SPEC.md` (spec + addendum; addendum wins), `docs/PLAN.md` (status, next step), `docs/DECISIONS.md`, `docs/adr/`.
 
 ## Commands
 
 | Make | Equivalent | What |
 |---|---|---|
-| `make setup` | `uv sync && uv run pre-commit install` | install deps + hooks |
-| `make lint` | `uv run ruff check . && uv run ruff format --check .` | lint |
-| `make type` | `uv run mypy src` | types |
-| `make test` | `uv run pytest` | offline tests (network-marked tests excluded) |
-| `make check` | lint + type + test | what CI runs |
+| `make setup` | `uv sync && uv run pre-commit install` | deps + hooks |
+| `make lint` / `make type` / `make test` | ruff · mypy · pytest | what CI runs (`make check` = all three) |
+| `make eval` | `uv run stock-agent eval run` | offline eval suites + gate vs `evals/baselines/` |
+| `make eval-live` | `uv run stock-agent eval run --live --no-gate` | live suites on the configured LLM (Ollama by default, $0) |
+| `make backtest` | `uv run stock-agent backtest --full` | 2015–2025 vs baseline, ablation, sensitivity, walk-forward |
+| `make demo` | `uv run stock-agent demo` | offline demo (fixtures, FakeLLM) + API/dashboard on :8000 |
+| `make serve` | `uv run stock-agent serve api` | FastAPI (+ built dashboard) |
+| `make docker` | `docker compose up --build` | api + mcp (`--profile llm`, `--profile selfhost` for Ollama / Langfuse) |
 
-Later phases add `eval`, `backtest`, `demo`, `serve`, `docker`.
+Windows dev note: on very long checkout paths mypyc/SQLAlchemy DLLs fail to load; point `UV_PROJECT_ENVIRONMENT` at a short path.
 
-Windows note: if `mypy` fails with "DLL load failed … filename or extension is too long", the checkout path is too deep for mypyc. Run `uvx --with pydantic --with pandas-stubs --with types-pyyaml mypy src --python-executable <abs path to .venv python>`, or clone to a shorter path.
-
-## Layout (grows by phase; target in SPEC §4)
+## Architecture (directory map)
 
 ```
 src/stock_agent/
-  config.py      env (pydantic-settings) + YAML loaders
-  logging.py     structlog JSON
-  cli.py         Typer app `stock-agent`
-  research/      soic.py (PIT SOIC score), technicals.py (SMA/EMA, Weinstein stage)
-config/          portfolio, watchlist, models, regimes yaml
-tests/unit/      offline unit tests
-docs/            SPEC, PLAN, DECISIONS, adr/
+  config.py runtime.py service.py      settings, wiring, app services (CLI/API/MCP share them)
+  data/        sources (yfinance, SEC, FRED, Ken French), cache, DuckDB warehouse, PIT facts,
+               calendars (XNYS, FOMC), quality, market (in-memory accessors), sync
+  portfolio/   models, fills (t+1 open + slippage), corporate actions, valuation, tax, ledger
+  rules/       schema, context (PIT guard), builtin rules, precedence, engine, compiler
+  graph/       LangGraph daily run with HITL interrupt + SQLite checkpointer
+  backtest/    runner (same engine), lab (baseline, ablation, sensitivity, walk-forward, report)
+  analytics/   metrics, bootstrap, after-tax, factors
+  knowledge/   chunking, index (Chroma + bm25s), retrieve (RRF + rerank), ingest
+  llm/         types, providers (Ollama/Anthropic/Fake), client (budgets, retries, tracing), fake policies
+  research/    technicals, soic, memo (citation check), agent
+  copilot/     agent (tools), policy (verdict by code)
+  reports/     weekly (JSON + grounding check), narrator
+  evals/       suites, run (gate, model comparison)
+  api/ mcp_server.py cli.py cli_agents.py tracing.py
+config/ evals/ tests/ dashboard/ docs/
 ```
 
 ## Principles (verbatim, SPEC §2.3)
@@ -44,18 +54,17 @@ docs/            SPEC, PLAN, DECISIONS, adr/
 
 ## Conventions
 
-- Rules are pure functions `evaluate(ctx, spec, candidate) -> RuleResult`; they read data only through PIT accessors on `EvalContext` (anything after `as_of` raises `LookAheadError`).
-- Missing data is `None`, never 0.
-- No network in tests; mark live tests `@pytest.mark.network`. LLM calls in tests use `FakeLLM` fixtures.
-- mypy strict on `rules/`, `portfolio/`, `analytics/`.
-- Conventional commits; every phase ends green; log non-obvious choices in `docs/DECISIONS.md`.
+- Rules are pure functions `evaluate(ctx, spec, candidate) -> RuleResult` and read data only through `EvalContext` (`LookAheadError` after `as_of`). Missing data is `None`, never 0.
+- Tests are offline: FakeLLM policies (`llm/fake_policies.py`), hash embedder, fixtures in `tests/fixtures/`. Mark live tests `@pytest.mark.network`.
+- mypy strict on `rules/`, `portfolio/`, `analytics/`. Conventional commits; every phase ends green; non-obvious choices go to `docs/DECISIONS.md`.
 - Never add a code path that could place a real trade; never give an agent a tool that writes orders, rules or the watchlist.
+- Write regex-heavy code with the file tool, not shell heredocs (escapes get mangled).
 
 ## How to add a rule
 
-1. Params model in `rules/schema.py`.
-2. Module `rules/builtin/rNN_name.py` with a pure `evaluate`.
-3. Precedence slot in `rules/precedence.py` (SPEC §9.3).
-4. Tests: fires / doesn't fire / edge, plus any conflict cases with existing rules.
-5. README rules table row.
-6. Compiler eval case in `evals/compiler/dataset.jsonl`.
+1. Params model in `rules/schema.py` (+ `PARAMS_MODELS`).
+2. Pure `evaluate` function in `rules/builtin/` and an entry in `REGISTRY`.
+3. Precedence slot in `rules/precedence.py` (SPEC §9.3) and, if needed, `SUBJECT_TO`.
+4. Tests: fires / doesn't fire / edge, plus conflict cases with existing rules.
+5. Entry in `config/rules.md` + `config/rules.yaml`; README rules table row.
+6. Compiler eval cases in `evals/compiler/dataset.jsonl` (canonical + paraphrase), FakeLLM keyword if needed.

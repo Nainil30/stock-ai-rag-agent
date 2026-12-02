@@ -158,6 +158,27 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
     ) -> list[dict[str, Any]]:
         return service.nav_series(runtime, from_, to)
 
+    @r.get("/performance")
+    def performance() -> dict[str, float | None]:
+        import pandas as pd  # noqa: PLC0415
+
+        from stock_agent.analytics import metrics as m  # noqa: PLC0415
+
+        rows = service.nav_series(runtime)
+        if len(rows) < 2:
+            return {"twr": None, "twr_ann": None, "mwr": None, "max_drawdown": None, "sharpe": None}
+        df = pd.DataFrame(rows)
+        df["date"] = [date.fromisoformat(d) for d in df["date"]]
+        nav_s, flows = df.set_index("date")["nav"], df.set_index("date")["flows"]
+        r_ = m.daily_twr_returns(nav_s, flows)
+        return {
+            "twr": m.twr(r_),
+            "twr_ann": m.twr_annualized(r_),
+            "mwr": m.mwr(nav_s, flows),
+            "max_drawdown": m.max_drawdown(r_)[0],
+            "sharpe": m.sharpe(r_),
+        }
+
     @r.get("/orders")
     def orders(status: str | None = None) -> list[dict[str, Any]]:
         return service.orders(runtime, status)

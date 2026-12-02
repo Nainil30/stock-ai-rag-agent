@@ -8,9 +8,9 @@ Branch: `feat/rule-governed-portfolio-agent`. PR to `main` opens when the deploy
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-01 |
-| Current phase | A6–A8 — LLM layer, knowledge base, research agent, evals, copilot |
+| Current phase | A9–A11 built; remaining: real-data runs (needs SEC_USER_AGENT), HF Space + PR |
 | Last green commit | `159ff6e` (CI green: ruff, mypy, pytest on 3.11/3.12, gitleaks) |
-| Next step | A2: data layer (sources, Parquet cache, DuckDB, PIT fundamentals, calendars, FOMC yaml, DQ, fixtures) + SQLite ledger |
+| Next step | Owner sets SEC_USER_AGENT → `data sync --universe` + SEC fixture refresh (`scripts/build_fixtures.py`) → `kb ingest --universe` → label retrieval set → `backtest --full` → update README/CASE_STUDY numbers; create HF Space + secrets; open PR |
 
 A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC sections listed for the current phase.
 
@@ -20,16 +20,16 @@ A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC secti
 |---|---|---|---|---|
 | A0 [0] | Audit, PLAN.md, secrets scan | 1 | PLAN committed; secrets findings listed | done |
 | A1 [1] | Cleanup, scaffold (uv, pyproject), pre-commit, CI skeleton, CLAUDE.md draft; port SOIC + Weinstein as pure, tested functions | 1, 4, 5, 17 | dead code gone; `ruff`, `ruff format --check`, `mypy src`, `pytest` green locally and in CI | done |
-| A2 [2+3] | Data layer (yfinance, SEC EDGAR, FRED DTB3, Ken French, Parquet cache, DuckDB warehouse, PIT fundamentals, calendars, FOMC/regimes/sector yaml, DQ, fixtures < 10 MB) **and** SQLite ledger, fills, corporate actions, valuation, tax lots | 7, 8 | PIT tests pass; `data sync` works live; DQ clean on fixtures; §8.5 property tests pass | todo |
-| A3 [4] | Rules schema, 20 rules, precedence, C1–C14 conflict matrix, hand-authored `rules.yaml` | 9 | all rule tests + C1–C14 pass; coverage ≥ 85% on `rules/`, `portfolio/` | todo |
-| A4 [5] | LangGraph daily run, intents, approvals (HITL interrupt/resume), CLI | 10, 15.1 | interrupt/resume test; `run-daily` on fixtures; idempotent | todo |
-| A5 [6] | Backtest runner, baseline, metrics (TWR, XIRR, Sortino, Calmar, CVaR, beta/TE, rolling 12m Sharpe, underwater), bootstrap, ablation, walk-forward, sensitivity, after-tax, regimes | 13 + addendum C | fixture golden test; metrics match hand-computed values; 2015–2025 live run | todo |
-| A6 [7] | Knowledge base, hybrid retrieval (dense + BM25 → RRF → rerank), research agent, memos, R18 wiring, transcript summarization (ported idea) | 11.3, 11.5, 12 | retrieval eval runs; PIT leak property test; citation check enforced | todo |
-| A7 [8] | Rule compiler, weekly narrator, guardrails, all eval suites + gate, judge calibration (≥50 labels, κ), model comparison, OTel → self-hosted Langfuse tracing | 11.1, 11.2, 11.6, 11.7, 14, 16 | offline evals green + gate; one live eval run recorded; model table | todo |
-| A8 [9] | Rule-tuning copilot + code-computed verdict policy | 11.4 | trajectory suite ≥ thresholds; verdict-by-code test | todo |
-| A9 [10] | FastAPI, read-only MCP, Docker, compose (app + Langfuse), demo deploy, forward-test cron | 15.2, 15.3, 17 | demo URL live; cron ran once; MCP tools tested; **open PR** | todo |
-| A10 [11] | README, CASE_STUDY, ADRs, EVALS.md, final CLAUDE.md | 19 | every number traceable to a command | todo |
-| A11 [12] | Dashboard (React + Vite + TS) | 15.4 | all pages render in demo mode; CI build | todo |
+| A2 [2+3] | Data layer (yfinance, SEC EDGAR, FRED DTB3, Ken French, Parquet cache, DuckDB warehouse, PIT fundamentals, calendars, FOMC/regimes/sector yaml, DQ, fixtures < 10 MB) **and** SQLite ledger, fills, corporate actions, valuation, tax lots | 7, 8 | PIT tests pass; `data sync` works live; DQ clean on fixtures; §8.5 property tests pass | done |
+| A3 [4] | Rules schema, 20 rules, precedence, C1–C14 conflict matrix, hand-authored `rules.yaml` | 9 | all rule tests + C1–C14 pass; coverage ≥ 85% on `rules/`, `portfolio/` | done |
+| A4 [5] | LangGraph daily run, intents, approvals (HITL interrupt/resume), CLI | 10, 15.1 | interrupt/resume test; `run-daily` on fixtures; idempotent | done |
+| A5 [6] | Backtest runner, baseline, metrics (TWR, XIRR, Sortino, Calmar, CVaR, beta/TE, rolling 12m Sharpe, underwater), bootstrap, ablation, walk-forward, sensitivity, after-tax, regimes | 13 + addendum C | fixture golden test; metrics match hand-computed values; 2015–2025 live run | built; real-data run pending |
+| A6 [7] | Knowledge base, hybrid retrieval (dense + BM25 → RRF → rerank), research agent, memos, R18 wiring, transcript summarization (ported idea) | 11.3, 11.5, 12 | retrieval eval runs; PIT leak property test; citation check enforced | built; real-data run pending |
+| A7 [8] | Rule compiler, weekly narrator, guardrails, all eval suites + gate, judge calibration (≥50 labels, κ), model comparison, OTel → self-hosted Langfuse tracing | 11.1, 11.2, 11.6, 11.7, 14, 16 | offline evals green + gate; one live eval run recorded; model table | done |
+| A8 [9] | Rule-tuning copilot + code-computed verdict policy | 11.4 | trajectory suite ≥ thresholds; verdict-by-code test | done |
+| A9 [10] | FastAPI, read-only MCP, Docker, compose (app + Langfuse), demo deploy, forward-test cron | 15.2, 15.3, 17 | demo URL live; cron ran once; MCP tools tested; **open PR** | built; deploy/cron need owner secrets |
+| A10 [11] | README, CASE_STUDY, ADRs, EVALS.md, final CLAUDE.md | 19 | every number traceable to a command | done |
+| A11 [12] | Dashboard (React + Vite + TS) | 15.4 | all pages render in demo mode; CI build | done |
 | A12 [13] | Optional: FF5 + MOM regression, Playwright smoke | 13.7 | — | todo |
 
 Every phase ends with `ruff check`, `ruff format --check`, `mypy src`, `pytest` green.

@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  STOCK_AGENT_PROFILE: backtest
+  LLM_PROVIDER: fake   # P5: CI needs no network LLM and no keys
+
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -32,8 +36,45 @@ jobs:
           uv run ruff format --check .
       - name: mypy
         run: uv run mypy src
-      - name: pytest
-        run: uv run pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: pytest (+ coverage targets)
+        run: |
+          uv run pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=75
+          uv run coverage report --include="src/stock_agent/rules/*,src/stock_agent/portfolio/*,src/stock_agent/analytics/*" --fail-under=85
+      - name: offline evals + gate (fails on >2-point drop vs evals/baselines)
+        run: uv run stock-agent eval run
+      - name: rule compiler reproduces rules.yaml
+        run: |
+          uv run stock-agent rules compile --yes
+          git diff --exit-code config/rules.yaml
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t stock-agent:ci .
+      - name: smoke test the demo image
+        run: |
+          docker run -d --name demo -p 7860:7860 stock-agent:ci
+          for i in $(seq 1 60); do curl -fs localhost:7860/api/v1/health && break; sleep 2; done
+          curl -fs localhost:7860/api/v1/portfolio | head -c 300
+          docker logs demo | tail -5
 
   gitleaks:
     runs-on: ubuntu-latest

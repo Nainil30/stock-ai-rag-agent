@@ -47,12 +47,17 @@ VAGUE = [
     ),
     (
         re.compile(
-            r"\b(a lot|a bit|significantly|too much|too high|cheap|expensive|soon|recently)\b", re.I
+            r"\b(a lot|a bit|a little|significantly|too much|too far|too high|cheap|expensive|"
+            r"soon|recently|some|enough)\b",
+            re.I,
         ),
         "What exact threshold do you mean?",
         ["5%", "10%", "25%"],
     ),
 ]
+# Rules whose behaviour hinges on a number the owner must state (never silently defaulted).
+THRESHOLD_RULES = frozenset({"R02", "R04", "R05", "R06", "R07", "R10", "R17"})
+NUMBER_IN_TEXT = re.compile(r"\d")
 CANONICAL_CONTEXT = Path(__file__).resolve().parents[3] / "config" / "rules.md"
 
 
@@ -127,7 +132,13 @@ def compile_rules(
         if is_adversarial(text):
             out.warnings.append(f"refused (looks like an instruction, not a rule): {text!r}")
             continue
+        # Vagueness is decided by code first: a vague word means we ask, whatever the model says.
         vague = next(((q, o) for rx, q, o in VAGUE if rx.search(text)), None)
+        if vague is not None:
+            out.clarifications.append(
+                Clarification(rule_text=text, question=vague[0], options=list(vague[1]))
+            )
+            continue
         try:
             cb = llm.complete_structured("rule_compiler", system, f"Rule: {text}", CompiledBullet)
         except StructuredOutputError as exc:
@@ -138,13 +149,24 @@ def compile_rules(
             out.warnings.append(f"no rule type for {text!r}: {cb.warning or 'unrecognised'}")
             out.unmapped.append(text)
             continue
-        if cb.ambiguous or vague is not None:
-            q, opts = (cb.question, cb.options) if cb.ambiguous and cb.question else vague  # type: ignore[misc]
-            out.clarifications.append(Clarification(rule_text=text, question=q, options=list(opts)))
+        try:
+            params = json.loads(cb.params_json or "{}")
+        except ValueError:
+            params = None
+        # A threshold rule stated without any number is a question, never a default. Otherwise the
+        # model's own "ambiguous" flag is trusted only when it produced no parameters.
+        needs_number = cb.rule_id in THRESHOLD_RULES and not NUMBER_IN_TEXT.search(text)
+        if needs_number or (cb.ambiguous and not params):
+            out.clarifications.append(
+                Clarification(
+                    rule_text=text,
+                    question=cb.question or "What exact value do you mean?",
+                    options=list(cb.options),
+                )
+            )
             continue
         base = current.get(cb.rule_id)
         try:
-            params = json.loads(cb.params_json or "{}")
             if not isinstance(params, dict):
                 raise ValueError("params must be an object")
             spec = RuleSpec(

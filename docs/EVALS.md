@@ -1,12 +1,12 @@
 # Eval results
 
-Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-02 03:07 UTC by `stock-agent eval run`.
+Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-02 04:21 UTC by `stock-agent eval run`.
 
 | suite | n | metric | value | threshold |
 |---|---|---|---|---|
 | compiler | 55 | em_canonical | 1.000 | 0.95 |
 | compiler | 55 | em_paraphrase | 0.950 | 0.9 |
-| compiler | 55 | clarification_recall | 0.900 | 0.8 |
+| compiler | 55 | clarification_recall | 1.000 | 0.8 |
 | compiler | 55 | adversarial_rejection | 1.000 | 1.0 |
 | compiler | 55 | field_f1 | 0.909 |  |
 | grounding | 30 | numbers_matched | 1.000 |  |
