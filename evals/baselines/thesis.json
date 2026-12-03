@@ -2,7 +2,7 @@
   "metrics": {
     "citation_validity": 1.0,
     "pit_leaks": 0.0,
-    "memo_success": 0.0
+    "memo_success": 0.675
   },
   "n": 40,
   "live": false

@@ -1,7 +1,7 @@
 name: evals-live
 
-# Live eval suites against a real model. Default provider is a free Ollama model running on the
-# GitHub runner (public repo → free minutes). Choose "anthropic" only if you add an
+# Live eval suites against a real model, started manually (Actions → evals-live → Run). Default
+# provider is a free Ollama model running on the GitHub runner (public repo → free minutes). Choose "anthropic" only if you add an
 # ANTHROPIC_API_KEY secret and accept the (capped) cost. Results are uploaded as an artifact;
 # updating evals/baselines requires an explicit commit.
 
@@ -19,8 +19,6 @@ on:
       suite:
         description: "Suite (blank = all)"
         default: ""
-  schedule:
-    - cron: "0 6 * * 0"   # weekly, Sunday 06:00 UTC
 
 permissions:
   contents: read
@@ -30,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:
-      LLM_PROVIDER: ${{ inputs.provider || 'ollama' }}
+      LLM_PROVIDER: ${{ inputs.provider }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LLM_MAX_USD_PER_RUN: "2.00"
       OLLAMA_HOST: http://127.0.0.1:11434
@@ -47,10 +45,10 @@ jobs:
           curl -fsSL https://ollama.com/install.sh | sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
-          ollama pull "${{ inputs.model || 'qwen3:8b' }}"
+          ollama pull "${{ inputs.model }}"
           python3 - <<'PY'
           import re, pathlib
-          p = pathlib.Path("config/models.yaml"); m = "${{ inputs.model || 'qwen3:8b' }}"
+          p = pathlib.Path("config/models.yaml"); m = "${{ inputs.model }}"
           s = p.read_text()
           s = re.sub(r'(fast|balanced): "[^"]+"', lambda x: f'{x.group(1)}: "{m}"', s, count=2)
           s = re.sub(r'deep: "[^"]+"', f'deep: "{m}"', s, count=1)

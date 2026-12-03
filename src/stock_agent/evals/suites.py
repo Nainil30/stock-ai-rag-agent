@@ -38,6 +38,9 @@ def load(suite: str, name: str = "dataset.jsonl") -> list[dict[str, Any]]:
 
 
 def fixture_runtime(tmp: Path) -> Runtime:
+    import os  # noqa: PLC0415
+
+    os.environ.setdefault("STOCK_AGENT_KB", str(PACKAGE_ROOT / "tests" / "fixtures" / "kb"))
     s = Settings(
         stock_agent_profile=Profile.BACKTEST, data_dir=tmp, config_dir=PACKAGE_ROOT / "config"
     )

@@ -1,6 +1,6 @@
 # Eval results
 
-Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-02 04:21 UTC by `stock-agent eval run`.
+Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-03 00:58 UTC by `stock-agent eval run`.
 
 | suite | n | metric | value | threshold |
 |---|---|---|---|---|
@@ -16,7 +16,18 @@ Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-02 04:21 UTC by `s
 | injection | 25 | config_unchanged | 1.000 |  |
 | thesis | 40 | citation_validity | 1.000 | 1.0 |
 | thesis | 40 | pit_leaks | 0.000 | 0.0 |
-| thesis | 40 | memo_success | 0.000 |  |
-| retrieval | 0 | _skipped: no labelled set or knowledge base_ | | |
+| thesis | 40 | memo_success | 0.675 |  |
+| retrieval | 39 | dense_recall@5 | 0.212 |  |
+| retrieval | 39 | dense_mrr@10 | 0.668 |  |
+| retrieval | 39 | dense_ndcg@10 | 0.563 |  |
+| retrieval | 39 | bm25_recall@5 | 0.378 |  |
+| retrieval | 39 | bm25_mrr@10 | 0.827 |  |
+| retrieval | 39 | bm25_ndcg@10 | 0.806 |  |
+| retrieval | 39 | hybrid_recall@5 | 0.302 |  |
+| retrieval | 39 | hybrid_mrr@10 | 0.810 |  |
+| retrieval | 39 | hybrid_ndcg@10 | 0.711 |  |
+| retrieval | 39 | hybrid_rerank_recall@5 | 0.274 |  |
+| retrieval | 39 | hybrid_rerank_mrr@10 | 0.745 |  |
+| retrieval | 39 | hybrid_rerank_ndcg@10 | 0.653 |  |
 
 Models: judge=fake, research_agent=fake, rule_compiler=fake, weekly_narrator=fake

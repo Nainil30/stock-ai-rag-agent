@@ -56,7 +56,9 @@ def research_memo(
     ni = next((k for k in src if ":net_income:" in k or "NetIncomeLoss" in k), None)
     rev = next((k for k in src if ":revenue:" in k or "Revenue" in k), None)
     price = next((k for k in src if k.startswith("price:")), None)
-    chunks = [k for k in src if k.count(":") >= 3 and not k.startswith(("price:", "ttm:"))]
+    chunks = [
+        k for k in src if k.startswith(f"{t}:")
+    ]  # knowledge-base chunk ids start with the ticker
     for fid, name in ((rev, "TTM revenue"), (ni, "TTM net income")):
         if fid is None:
             gaps.append(f"{name} not available as filed")
@@ -72,17 +74,27 @@ def research_memo(
         parts = c0.split(":")
         claims.append(
             {
-                "text": f"The company's filing ({parts[2] if len(parts) > 2 else 'filing'}) "
-                "describes its products, customers and revenue sources.",
+                "text": f"A point-in-time source ({parts[2] if len(parts) > 2 else 'document'}) "
+                "describes the company's business.",
                 "citations": [c0],
             }
         )
-        risk_chunk = next((c for c in chunks if "Risk" in c or "1A" in c), chunks[-1])
+        risk_chunk = next(
+            (
+                c
+                for c in chunks
+                if any(w in c for w in ("Risk", "1A", "Controvers", "Lawsuit", "Legal"))
+            ),
+            chunks[-1],
+        )
         risks.append(
-            {"text": "Filings list competitive and macro risks.", "citations": [risk_chunk]}
+            {
+                "text": "The cited source covers the company's competitive or legal context.",
+                "citations": [risk_chunk],
+            }
         )
     else:
-        gaps.append("no filing text in the knowledge base")
+        gaps.append("no point-in-time text in the knowledge base")
     profitable = None
     if ni:
         try:

@@ -99,7 +99,12 @@ def data_sync(
     ] = None,
     start: Annotated[str, typer.Option()] = "2014-06-01",
     end: Annotated[str | None, typer.Option()] = None,
-    sources: Annotated[str, typer.Option(help="prices,sec,rf,factors")] = "prices,sec,rf,factors",
+    sources: Annotated[
+        str,
+        typer.Option(
+            help="prices,fundamentals,rf,factors (fundamentals = SEC if SEC_USER_AGENT is set, else free yfinance statements); sec = force SEC"
+        ),
+    ] = "prices,fundamentals,rf,factors",
     universe: Annotated[bool, typer.Option(help="Include the backtest universe.")] = False,
     profile: ProfileOpt = None,
 ) -> None:

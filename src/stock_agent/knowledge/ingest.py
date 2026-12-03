@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from stock_agent.data.cache import RawCache
 from stock_agent.data.sources.sec import ARCHIVE_URL, SecClient
 from stock_agent.knowledge.chunking import Chunk, chunk_document, html_to_text
 from stock_agent.knowledge.index import KnowledgeIndex
@@ -104,4 +105,32 @@ def ingest(
         counts[str(row["ticker"])] = counts.get(str(row["ticker"]), 0) + added
     if user_docs is not None and user_docs.exists():
         counts["user_docs"] = index.add(user_doc_chunks(user_docs))
+    return counts
+
+
+def ingest_wiki(
+    index: KnowledgeIndex,
+    cache: RawCache,
+    config_dir: Path,
+    tickers: list[str],
+    start: date,
+    end: date,
+) -> dict[str, int]:
+    """Free point-in-time corpus: yearly Wikipedia revisions (as of June 30) per ticker."""
+    from stock_agent.knowledge import wiki  # noqa: PLC0415
+
+    names = wiki.titles(config_dir)
+    counts: dict[str, int] = {}
+    for t in tickers:
+        title = names.get(t)
+        if title is None:
+            log.warning("no Wikipedia title configured", ticker=t)
+            continue
+        for d in wiki.snapshot_dates(start, end):
+            try:
+                added = index.add(wiki.revision_chunks(cache, t, title, d))
+            except Exception as exc:
+                log.warning("wiki revision failed", ticker=t, date=str(d), error=str(exc))
+                continue
+            counts[t] = counts.get(t, 0) + added
     return counts

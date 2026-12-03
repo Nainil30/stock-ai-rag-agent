@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Rule-governed paper-portfolio copilot. Plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. A research agent writes cited memos (R18), a rule-tuning copilot runs backtests with bootstrap CIs, a weekly narrator summarises. Free by default (Ollama local models, FakeLLM offline). Paper only.
+Rule-governed paper-portfolio copilot. Plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. A research agent writes cited memos (R18), a rule-tuning copilot runs backtests with bootstrap CIs, a weekly narrator summarises. Free by default with no keys or access requests: Ollama local models / FakeLLM, yfinance prices + statements, Wikipedia point-in-time corpus, keyless FRED. SEC and Claude are optional upgrades. Paper only.
 
 **Read first:** `docs/SPEC.md` (spec + addendum; addendum wins), `docs/PLAN.md` (status, next step), `docs/DECISIONS.md`, `docs/adr/`.
 
@@ -24,14 +24,14 @@ Windows dev note: on very long checkout paths mypyc/SQLAlchemy DLLs fail to load
 ```
 src/stock_agent/
   config.py runtime.py service.py      settings, wiring, app services (CLI/API/MCP share them)
-  data/        sources (yfinance, SEC, FRED, Ken French), cache, DuckDB warehouse, PIT facts,
+  data/        sources (yfinance prices + free_fundamentals, optional SEC, FRED, Ken French), cache, DuckDB warehouse, PIT facts,
                calendars (XNYS, FOMC), quality, market (in-memory accessors), sync
   portfolio/   models, fills (t+1 open + slippage), corporate actions, valuation, tax, ledger
   rules/       schema, context (PIT guard), builtin rules, precedence, engine, compiler
   graph/       LangGraph daily run with HITL interrupt + SQLite checkpointer
   backtest/    runner (same engine), lab (baseline, ablation, sensitivity, walk-forward, report)
   analytics/   metrics, bootstrap, after-tax, factors
-  knowledge/   chunking, index (Chroma + bm25s), retrieve (RRF + rerank), ingest
+  knowledge/   chunking, wiki (PIT Wikipedia revisions), index (Chroma + bm25s), retrieve (RRF + rerank), ingest
   llm/         types, providers (Ollama/Anthropic/Fake), client (budgets, retries, tracing), fake policies
   research/    technicals, soic, memo (citation check), agent
   copilot/     agent (tools), policy (verdict by code)

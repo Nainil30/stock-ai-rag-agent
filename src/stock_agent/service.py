@@ -216,7 +216,7 @@ def live_sync(rt: Runtime, d: date) -> None:
         fred_api_key=key.get_secret_value() if key else None,
         sector_map=rt.sector_map,
         live_calendar=True,
-        sources=("prices", "sec", "rf") if rt.settings.sec_user_agent else ("prices", "rf"),
+        sources=("prices", "fundamentals", "rf"),
     )
 
 

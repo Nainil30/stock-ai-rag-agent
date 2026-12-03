@@ -153,8 +153,14 @@ class KnowledgeIndex:
         else:
             directory.mkdir(parents=True, exist_ok=True)
             self.client = chromadb.PersistentClient(path=str(directory / "chroma"))
+        name = f"chunks_{re.sub(r'[^a-z0-9]', '_', embedder.name.lower())}"[:48]
+        if directory is None:
+            # Chroma's in-memory clients share one backend per process: isolate each index
+            import uuid  # noqa: PLC0415
+
+            name = f"{name}_{uuid.uuid4().hex[:10]}"
         self.collection = self.client.get_or_create_collection(
-            f"chunks_{re.sub(r'[^a-z0-9]', '_', embedder.name.lower())}"[:60],
+            name,
             metadata={"hnsw:space": "cosine"},
         )
         self.chunks = pd.DataFrame(columns=list(Chunk.__dataclass_fields__))
@@ -246,7 +252,8 @@ class KnowledgeIndex:
         )
         ids = res["ids"][0]
         dists = (res.get("distances") or [[0.0] * len(ids)])[0]
-        return [(i, 1.0 - float(d)) for i, d in zip(ids, dists, strict=True)]
+        known = set(self.chunks["chunk_id"])
+        return [(i, 1.0 - float(d)) for i, d in zip(ids, dists, strict=True) if i in known]
 
     def get(self, chunk_ids: Sequence[str]) -> list[dict[str, Any]]:
         rows = self.chunks.set_index("chunk_id")
@@ -256,3 +263,18 @@ class KnowledgeIndex:
                 r = rows.loc[cid]
                 out.append({"chunk_id": cid, **{k: r[k] for k in rows.columns}})
         return out
+
+
+def load_in_memory(chunks_parquet: Path, embedder: Embedder) -> KnowledgeIndex:
+    """Index a committed ``chunks.parquet`` in memory (demo, tests): no vector store on disk."""
+    idx = KnowledgeIndex(None, embedder)
+    df = pd.read_parquet(chunks_parquet)
+    rows = []
+    for r in df.to_dict("records"):
+        r["filed"] = pd.Timestamp(r["filed"]).date()
+        r["period_end"] = (
+            None if pd.isna(r.get("period_end")) else pd.Timestamp(r["period_end"]).date()
+        )
+        rows.append(Chunk(**{k: r[k] for k in Chunk.__dataclass_fields__}))
+    idx.add(rows)
+    return idx

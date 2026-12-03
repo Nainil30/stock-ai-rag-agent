@@ -10,7 +10,7 @@ The project started as a single-ticker Indian-stock analyzer. It had an LSTM pri
 
 - **The LLM never decides or sizes a trade.** It compiles my English into a spec, researches, proposes rule changes and narrates. Code decides ([ADR-0001](adr/0001-llm-never-trades.md)).
 - **No look-ahead.** Decisions use data through the close of day *t*; fills happen at the open of *t+1* with slippage. Fundamentals are SEC XBRL facts *as filed*, and documents are filtered by filing date ([ADR-0002](adr/0002-pit-data-and-t1-fills.md)).
-- **Paper only**, and **free to run**: local models through Ollama, free data sources, GitHub Actions, self-hosted Langfuse and a free Hugging Face Space ([ADR-0009](adr/0009-free-by-default.md)).
+- **Paper only**, and **free to run**: local models through Ollama, free data sources with no keys or access requests (yfinance, Wikipedia revisions, keyless FRED), self-hosted Langfuse ([ADR-0009](adr/0009-free-by-default.md)).
 - **Everything measured.** Every number in the README comes from a command I can rerun.
 
 ## Architecture
@@ -50,11 +50,20 @@ v2 fixed the under-asking: every vague rule now gets a question. The over-asking
 
 ## Backtest and ablation findings
 
-On the fixture window (real prices, 2018–2021, five watchlist stocks), the rules beat the index-only baseline by +0.77% a year (95% CI +0.26% to +1.24%) and by +0.29 Sharpe (CI +0.07 to +0.72).
+The full study covers 2015–2025 on 20 large US stocks (`stock-agent backtest --full`; report in [results/summary.md](results/summary.md)). It uses only free data: yfinance prices and statements, Wikipedia revisions and keyless FRED.
 
-The honest reading is less flattering. The fixtures don't include SEC facts yet, so the profitability rule (R19) blocks every stock intent. Almost all of the edge is R06 parking idle cash in T-bills while the baseline leaves it uninvested. Both portfolios are cash-heavy because $500 a month is deposited and only $100 a month is invested.
+**Headline.** The rules beat the index-only baseline by **+1.48%/yr** (95% CI +1.09% to +1.87%) and **+0.38 Sharpe** (CI +0.27 to +0.52).
 
-The full 2015–2025 study is one command away once the universe is synced: ablation of every rule, sensitivity heatmaps on the 2015–2020 in-sample window, the chosen parameters evaluated once on 2021–2025, and regime tables for the 2020 crash, the 2022 bear market and the 2023–24 rally. The report template, the bootstrap CIs and the copilot's out-of-sample policy are already tested on fixtures.
+**The ablation is the humbling part.** Almost all of that edge is R06 sweeping idle cash into T-bills: +1.17%/yr on its own. The design deposits $500 a month and invests only $100 a month, so the baseline sits on cash. Among the other rules:
+- **Double-the-dips (R02):** +0.16%/yr.
+- **Dividend reinvestment (R12):** +0.13%/yr.
+- **The 25% stop loss (R10):** −0.17%/yr. It sold index lots on 13–24 March 2020, at the bottom of the crash, and R11 then delayed the rebuy.
+
+**Walk-forward.** It picked a 35% stop loss in-sample (2015–2020). Out of sample (2021–2025) that choice's ΔSharpe was +0.011 (CI −0.041 to +0.061), which is not significant.
+
+**Regimes and factors.** The portfolio fell 7% in the COVID crash versus SPY's 34%, and rose 20% in the 2023–24 rally versus SPY's 58%. A Fama-French 5 + momentum regression gives a market beta of 0.19 with no alpha (−0.31%/yr, t = −0.90).
+
+**Profitability gate.** Free fundamentals only start in late 2023. R19 therefore blocked stock intents until then, and 10 of 44 intents eventually passed every gate.
 
 ## What failed and how I fixed it
 
@@ -77,6 +86,6 @@ The full 2015–2025 study is one command away once the universe is synced: abla
 
 ## Next steps
 
-1. Sync the 2015–2025 universe with SEC data and build the filing knowledge base.
-2. Label the retrieval set and run `backtest --full`.
-3. Let the forward-test cron build a track record. Every number above will then be replaced by the full-data run, with its command.
+1. Run the live eval suites on a larger local model and fill the model-comparison table (`stock-agent eval compare-models`).
+2. Re-ask in the compiler when the text contains numbers but the model extracted none, and measure it on a fresh paraphrase set.
+3. Optionally add a SEC contact to get full XBRL history back to 2009 and filing text. The code path already exists, but the project deliberately doesn't require it.

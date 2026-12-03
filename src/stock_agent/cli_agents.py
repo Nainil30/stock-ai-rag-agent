@@ -41,14 +41,18 @@ def kb_ingest(
     end: Annotated[str | None, typer.Option()] = None,
     universe: Annotated[bool, typer.Option(help="Include the backtest universe.")] = False,
     embedder: Annotated[str, typer.Option(help="fastembed (default) or hash")] = "fastembed",
+    source: Annotated[
+        str, typer.Option(help="wiki (free, default) or sec (needs SEC_USER_AGENT)")
+    ] = "wiki",
     profile: ProfileOpt = None,
 ) -> None:
-    """Download filings (10-K/10-Q/8-K EX-99.1), chunk them and index dense + BM25."""
+    """Build the point-in-time knowledge base (free Wikipedia revisions, or SEC filings), chunk it
+    and index dense + BM25."""
     from stock_agent.agents_wiring import kb_dir  # noqa: PLC0415
     from stock_agent.data.cache import RawCache  # noqa: PLC0415
     from stock_agent.data.sources.sec import SecClient  # noqa: PLC0415
     from stock_agent.knowledge.index import FastEmbedder, HashEmbedder, KnowledgeIndex  # noqa: PLC0415
-    from stock_agent.knowledge.ingest import ingest  # noqa: PLC0415
+    from stock_agent.knowledge.ingest import ingest, ingest_wiki  # noqa: PLC0415
 
     rt = _rt(profile)
     names = [t.strip().upper() for t in tickers.split(",")] if tickers else sorted(rt.watchlist)
@@ -56,14 +60,25 @@ def kb_ingest(
         names = sorted(
             set(names) | set(load_yaml(rt.config_dir / "universe_backtest.yaml")["tickers"])
         )
-    if not rt.settings.sec_user_agent:
-        _fail("SEC_USER_AGENT is required (SEC policy). Set it in .env.")
     emb = (
         FastEmbedder(cache_dir=rt.data_dir / "models")
         if embedder == "fastembed"
         else HashEmbedder()
     )
     index = KnowledgeIndex(kb_dir(rt), emb)
+    if source == "wiki":
+        counts = ingest_wiki(
+            index,
+            RawCache(rt.data_dir),
+            rt.config_dir,
+            names,
+            date.fromisoformat(start),
+            _date(end) or date.today(),
+        )
+        _print_json({"added": counts, "total_chunks": len(index.chunks)})
+        return
+    if not rt.settings.sec_user_agent:
+        _fail("SEC_USER_AGENT is required for --source sec (SEC policy). Use --source wiki.")
     client = SecClient(rt.settings.sec_user_agent, RawCache(rt.data_dir))
     counts = ingest(
         index,

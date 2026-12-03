@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, timedelta
+from functools import partial
 
 import pandas as pd
 
@@ -14,8 +15,20 @@ from stock_agent.data.warehouse import Warehouse
 from stock_agent.logging import get_logger
 
 log = get_logger(__name__)
-ALL_SOURCES = ("prices", "sec", "rf", "factors")
+ALL_SOURCES = ("prices", "fundamentals", "rf", "factors")
 NON_SEC_TICKERS = {"VOO", "SPY"}  # ETFs: no XBRL company facts
+
+
+def _free_facts(ticker: str) -> pd.DataFrame:
+    from stock_agent.data.sources import free_fundamentals  # noqa: PLC0415
+
+    return free_fundamentals.fetch_facts(ticker)[0]
+
+
+def _free_events(ticker: str) -> pd.DataFrame:
+    from stock_agent.data.sources import free_fundamentals  # noqa: PLC0415
+
+    return free_fundamentals.fetch_facts(ticker)[1]
 
 
 def _prices_cached(
@@ -75,6 +88,34 @@ def sync(
                             ]
                         ),
                     )
+
+    if "fundamentals" in wanted:
+        if sec_user_agent:
+            wanted.add("sec")  # SEC EDGAR is the better source when a contact is configured
+        else:
+            for t in tickers:
+                if t in NON_SEC_TICKERS:
+                    wh.upsert(
+                        "security_master",
+                        pd.DataFrame(
+                            [{"ticker": t, "cik": None, "name": t, "sic": None, "sector": "Index"}]
+                        ),
+                    )
+                    continue
+                facts = cache.frame("yf", f"facts_{t}", partial(_free_facts, t), timedelta(days=1))
+                events = cache.frame(
+                    "yf", f"earnings_{t}", partial(_free_events, t), timedelta(days=1)
+                )
+                wh.replace_for("fundamentals_facts", "ticker", [t], facts)
+                wh.upsert("earnings_events", events)
+                wh.upsert(
+                    "security_master",
+                    pd.DataFrame(
+                        [{"ticker": t, "cik": None, "name": t, "sic": None, "sector": yf.sector(t)}]
+                    ),
+                )
+                counts[f"facts:{t}"] = len(facts)
+                log.info("synced free fundamentals", ticker=t, facts=len(facts), events=len(events))
 
     if "sec" in wanted:
         client = sec.SecClient(sec_user_agent, cache)

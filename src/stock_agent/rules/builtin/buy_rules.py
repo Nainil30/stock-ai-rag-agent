@@ -197,8 +197,9 @@ def is_new_position(ctx: EvalContext, c: OrderDraft) -> bool:
     return c.ticker not in ctx.state.held_tickers()
 
 
-def _week(d: date) -> tuple[int, int]:
-    iso = d.isocalendar()
+def _week(d: date | str) -> tuple[int, int]:
+    # order.meta round-trips through the ledger's JSON column, so dates may come back as strings
+    iso = (date.fromisoformat(d[:10]) if isinstance(d, str) else d).isocalendar()
     return (iso[0], iso[1])
 
 

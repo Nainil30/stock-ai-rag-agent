@@ -126,8 +126,8 @@ export function TrackRecord() {
   }, [tr.data]);
   return (
     <div className="panel">
-      <div className="h">Forward-test track record (GitHub Actions cron after each US close)</div>
-      {!tr.data?.nav.length && <div className="text-term-dim">No forward-test history yet.</div>}
+      <div className="h">Track record: paper NAV vs SPY since the first run (stock-agent run-daily --profile forward_test)</div>
+      {!tr.data?.nav.length && <div className="text-term-dim">No history yet: run the daily graph for a few days.</div>}
       <LineChart series={series} height={360} />
       <div className="text-term-dim mt-2">NAV includes monthly deposits; compare with care. Paper only.</div>
     </div>

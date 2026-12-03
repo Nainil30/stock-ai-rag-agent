@@ -22,14 +22,14 @@ from stock_agent.runtime import FIXTURES_DIR, PACKAGE_ROOT, build_runtime
 EVALS = PACKAGE_ROOT / "evals"
 TICKERS = ["AAPL", "MSFT", "JPM", "JNJ", "COST"]
 DATES = [
-    "2018-06-01",
-    "2018-11-15",
     "2019-03-01",
-    "2019-08-15",
-    "2020-02-14",
     "2020-07-31",
-    "2021-03-15",
-    "2021-10-01",
+    "2023-12-15",
+    "2024-03-15",
+    "2024-08-15",
+    "2025-01-15",
+    "2025-06-13",
+    "2025-10-15",
 ]
 COPILOT_QUESTIONS = [
     "What if the stop loss were 20%?",

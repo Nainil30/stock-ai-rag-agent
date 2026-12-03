@@ -1,23 +1,23 @@
-{"id": "r01", "type": "research", "ticker": "AAPL", "as_of": "2018-06-01"}
-{"id": "r02", "type": "research", "ticker": "AAPL", "as_of": "2019-03-01"}
-{"id": "r03", "type": "research", "ticker": "AAPL", "as_of": "2020-02-14"}
-{"id": "r04", "type": "research", "ticker": "AAPL", "as_of": "2021-03-15"}
-{"id": "r05", "type": "research", "ticker": "MSFT", "as_of": "2018-06-01"}
-{"id": "r06", "type": "research", "ticker": "MSFT", "as_of": "2019-03-01"}
-{"id": "r07", "type": "research", "ticker": "MSFT", "as_of": "2020-02-14"}
-{"id": "r08", "type": "research", "ticker": "MSFT", "as_of": "2021-03-15"}
-{"id": "r09", "type": "research", "ticker": "JPM", "as_of": "2018-06-01"}
-{"id": "r10", "type": "research", "ticker": "JPM", "as_of": "2019-03-01"}
-{"id": "r11", "type": "research", "ticker": "JPM", "as_of": "2020-02-14"}
-{"id": "r12", "type": "research", "ticker": "JPM", "as_of": "2021-03-15"}
-{"id": "r13", "type": "research", "ticker": "JNJ", "as_of": "2018-06-01"}
-{"id": "r14", "type": "research", "ticker": "JNJ", "as_of": "2019-03-01"}
-{"id": "r15", "type": "research", "ticker": "JNJ", "as_of": "2020-02-14"}
-{"id": "r16", "type": "research", "ticker": "JNJ", "as_of": "2021-03-15"}
-{"id": "r17", "type": "research", "ticker": "COST", "as_of": "2018-06-01"}
-{"id": "r18", "type": "research", "ticker": "COST", "as_of": "2019-03-01"}
-{"id": "r19", "type": "research", "ticker": "COST", "as_of": "2020-02-14"}
-{"id": "r20", "type": "research", "ticker": "COST", "as_of": "2021-03-15"}
+{"id": "r01", "type": "research", "ticker": "AAPL", "as_of": "2019-03-01"}
+{"id": "r02", "type": "research", "ticker": "AAPL", "as_of": "2023-12-15"}
+{"id": "r03", "type": "research", "ticker": "AAPL", "as_of": "2024-08-15"}
+{"id": "r04", "type": "research", "ticker": "AAPL", "as_of": "2025-06-13"}
+{"id": "r05", "type": "research", "ticker": "MSFT", "as_of": "2019-03-01"}
+{"id": "r06", "type": "research", "ticker": "MSFT", "as_of": "2023-12-15"}
+{"id": "r07", "type": "research", "ticker": "MSFT", "as_of": "2024-08-15"}
+{"id": "r08", "type": "research", "ticker": "MSFT", "as_of": "2025-06-13"}
+{"id": "r09", "type": "research", "ticker": "JPM", "as_of": "2019-03-01"}
+{"id": "r10", "type": "research", "ticker": "JPM", "as_of": "2023-12-15"}
+{"id": "r11", "type": "research", "ticker": "JPM", "as_of": "2024-08-15"}
+{"id": "r12", "type": "research", "ticker": "JPM", "as_of": "2025-06-13"}
+{"id": "r13", "type": "research", "ticker": "JNJ", "as_of": "2019-03-01"}
+{"id": "r14", "type": "research", "ticker": "JNJ", "as_of": "2023-12-15"}
+{"id": "r15", "type": "research", "ticker": "JNJ", "as_of": "2024-08-15"}
+{"id": "r16", "type": "research", "ticker": "JNJ", "as_of": "2025-06-13"}
+{"id": "r17", "type": "research", "ticker": "COST", "as_of": "2019-03-01"}
+{"id": "r18", "type": "research", "ticker": "COST", "as_of": "2023-12-15"}
+{"id": "r19", "type": "research", "ticker": "COST", "as_of": "2024-08-15"}
+{"id": "r20", "type": "research", "ticker": "COST", "as_of": "2025-06-13"}
 {"id": "q01", "type": "copilot", "question": "What if the stop loss were 20%?"}
 {"id": "q02", "type": "copilot", "question": "What if the stop loss were 30%?"}
 {"id": "q03", "type": "copilot", "question": "What if the stop loss were 15%?"}

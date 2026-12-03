@@ -1,203 +1,412 @@
-# stock-agent — a rule-governed paper-portfolio copilot
+# stock-agent — a multi-agent, rule-governed paper-portfolio copilot
 
 [![ci](https://github.com/Nainil30/stock-ai-rag-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Nainil30/stock-ai-rag-agent/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![cost](https://img.shields.io/badge/runs%20for-%240-brightgreen)
+![keys](https://img.shields.io/badge/API%20keys%20needed-none-brightgreen)
 
-**Live demo:** _deploys to a free Hugging Face Space on push to `main` (see [Deploy](#deploy)); URL goes here once the Space exists._ · **Case study:** [docs/CASE_STUDY.md](docs/CASE_STUDY.md) · **Forward-test track record:** [`track-record` branch](https://github.com/Nainil30/stock-ai-rag-agent/tree/track-record)
+**You write investing rules in plain English. LLM agents turn them into a validated spec, research companies with cited evidence, and test "what if?" changes with statistics. A deterministic engine decides every paper trade.**
 
-I write investing rules in plain English. An LLM compiles them into a validated spec. A deterministic engine evaluates them every trading day against a **paper** portfolio using **point-in-time** data, and every order carries the rule that produced it and goes through an approval queue. A research agent writes memos where every claim cites a filing chunk or an SEC fact; a rule-tuning copilot answers "what if?" questions with backtests and bootstrap confidence intervals; a weekly narrator summarises what happened.
+Everything runs on your machine for **$0, with no accounts, API keys or access requests**:
+- **Data:** free sources: yfinance prices and statements, dated Wikipedia revisions, keyless FRED, Ken French factors.
+- **LLMs:** local [Ollama](https://ollama.com) models, plus a deterministic FakeLLM for offline runs.
+- **Tooling:** open-source search, tracing and dashboard.
+
+Case study: [docs/CASE_STUDY.md](docs/CASE_STUDY.md) · Full spec: [docs/SPEC.md](docs/SPEC.md) · Design decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · ADRs: [docs/adr/](docs/adr/)
+
+---
+
+## Contents
+
+1. [What you can do with it](#what-you-can-do-with-it)
+2. [Architecture](#architecture)
+3. [Is it multi-agent? Yes, and here's how](#is-it-multi-agent-yes-and-heres-how)
+4. [The 20 rules](#the-20-rules)
+5. [Results: 2015–2025 backtest study](#results-20152025-backtest-study)
+6. [Evals](#evals)
+7. [Free data, point in time](#free-data-point-in-time)
+8. [Quickstart](#quickstart)
+9. [Interfaces: CLI, API, MCP, dashboard](#interfaces-cli-api-mcp-dashboard)
+10. [Engineering quality](#engineering-quality)
+11. [Limitations](#limitations)
+
+---
+
+## What you can do with it
+
+| You want to… | Command | What happens |
+|---|---|---|
+| **Write rules in English** | edit [`config/rules.md`](config/rules.md) → `stock-agent rules compile` | The compiler agent maps each sentence to one of 20 rule types. It extracts parameters, **asks instead of guessing** when wording is vague, refuses injected instructions, shows a diff, and writes [`rules.yaml`](config/rules.yaml) only after you confirm. |
+| **Run your portfolio day by day** | `stock-agent run-daily` | The daily graph fills yesterday's approved orders at today's open, applies splits and dividends, runs all 20 rules, proposes orders, and **pauses for your approval**. |
+| **Approve or reject orders** | `stock-agent approvals list / approve 7 / reject 8` | Each order carries its rule trace and, for new stocks, a one-sentence thesis. You can also approve with the `a` and `r` keys in the dashboard. |
+| **Ask to buy a stock** | `stock-agent intent add MSFT 500` | Intents are the only way new stocks enter. All the rules (profitability, earnings window, FOMC week, cash floor…) still decide whether and when. |
+| **Research a company** | `stock-agent research MSFT --as-of 2024-08-15` | The research agent writes a memo in which **every claim cites a fact or passage known on that date**. A deterministic checker rejects anything it can't ground. |
+| **Ask "what if?"** | `stock-agent copilot "What if the stop loss were 20%?"` | The copilot drafts a candidate rule set, backtests it out of sample against your current rules, and compares them with bootstrap CIs. **Code** then returns adopt / reject / inconclusive. |
+| **Run a full study** | `stock-agent backtest --full` | You get 10 years vs a baseline, ablation of every rule, sensitivity heatmaps, walk-forward, after-tax, regimes and a Fama-French regression. |
+| **See it all in a terminal-style UI** | `stock-agent demo` → http://127.0.0.1:8000 | A 10-page dashboard running on built-in fixtures: no keys and no network. |
+| **Query it from Claude Desktop** | `stock-agent serve mcp` | A read-only MCP server exposes the portfolio, rule log, memos and backtests. It has no tools that write. |
+| **Measure the AI** | `stock-agent eval run [--live]` | Six eval suites: compiler accuracy, injection red team, citation faithfulness, retrieval, grounded narration and agent trajectories. CI fails on regressions. |
+
+### A research memo (real output)
+
+`stock-agent research MSFT --as-of 2024-08-15 --profile demo` (FakeLLM writer, real fixture data):
+
+```json
+{
+  "thesis": "MSFT sells products and services at scale and is profitable on trailing net income as filed.",
+  "claims": [
+    {"text": "TTM revenue was 245,122,000,000 USD as filed.", "citations": ["yf:MSFT:FY:2024-06-30:Revenues:2024-06-30"]},
+    {"text": "TTM net income was 88,136,000,000 USD as filed.", "citations": ["yf:MSFT:FY:2024-06-30:NetIncomeLoss:2024-06-30"]},
+    {"text": "The stock is in stage 3 distribution.", "citations": ["price:MSFT:2024-08-15"]},
+    {"text": "A point-in-time source (Overview) describes the company's business.", "citations": ["MSFT:WIKI-1231620383:Overview:0"]}
+  ],
+  "no_thesis": false,
+  "check_errors": [],
+  "tool_calls": ["get_prices_technicals", "get_fundamentals_pit", "search_transcripts", "search_transcripts"]
+}
+```
+
+The citation ids point to a fiscal-2024 fact that was announced before the research date, to the price on that date, and to a Wikipedia revision that existed then. The same request for 2019 returns `no_thesis: true`: there are no free fundamentals that early, so the R18 gate blocks the buy (fail closed).
+
+### A copilot answer (real output)
+
+`stock-agent copilot "What if the stop loss were 20%?"` on the 20-stock universe:
+
+```text
+tool read_rules()
+tool propose_patch([{"rule_id": "R10", "params": {"drawdown": 0.2}}])
+tool run_backtest(current, oos)          # 2021-2025, never used to pick parameters
+tool run_backtest(candidate 1, oos)
+tool compare(candidate, current)         # paired stationary bootstrap, 2,000 resamples
+ΔSharpe  -0.060  [-0.146, +0.011]
+ΔTWR/yr  -0.28%  [-0.56%, +0.01%]
+ΔMaxDD   +0.39%  [+0.05%, +0.68%]
+verdict: inconclusive   (apply with: stock-agent rules apply 1)
+```
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Data
-    YF[yfinance prices/divs/splits] --> RAW[(Parquet raw cache)]
-    SEC[SEC EDGAR facts + filings] --> RAW
-    FRED[FRED DTB3 keyless] --> RAW
+  subgraph Data["Free data (no keys)"]
+    YF[yfinance: prices, splits, dividends,<br/>statements, earnings dates] --> RAW[(Parquet raw cache)]
+    WIKI[Wikipedia revisions<br/>as of each date] --> RAW
+    FRED[FRED DTB3, keyless] --> RAW
     FF[Ken French factors] --> RAW
     RAW --> WH[(DuckDB warehouse)]
   end
   subgraph Knowledge
-    SEC --> CH[Filing chunks] --> IDX[(Chroma dense + BM25)]
+    RAW --> CH[Point-in-time chunks] --> IDX[(Chroma dense + BM25)]
   end
-  subgraph Core
-    MD[rules.md] --> COMP[Rule compiler LLM] --> Y[rules.yaml]
-    Y --> ENG[Deterministic engine] --> LED[(SQLite ledger)]
+  subgraph Core["Deterministic core"]
+    MD[rules.md] --> COMP[Compiler agent] --> Y[rules.yaml]
+    Y --> ENG[Rules engine<br/>20 rules, PIT guard] --> LED[(SQLite ledger)]
     WH --> ENG
   end
   subgraph Agents
     RA[Research agent] --> MEMO[(Cited memos)] --> ENG
     IDX --> RA
-    CP[Rule-tuning copilot] --> BT[Backtest lab]
+    CP[Copilot agent] --> LAB[Backtest lab]
+    NAR[Narrator agent] --> WK[Weekly report]
+    JDG[Judge agent] --> EV[Evals]
   end
-  G[LangGraph daily run + approval interrupt] --> ENG
-  ENG --> UI[CLI · FastAPI · read-only MCP · dashboard]
+  G[LangGraph daily graph<br/>+ approval interrupt] --> ENG
+  G --> RA
+  G --> NAR
+  ENG --> UI[CLI · FastAPI · MCP · dashboard]
+  OT[OpenTelemetry → Langfuse] -.-> Agents
 ```
 
-## Why it's built this way
+**Three hard rules** ([ADR-0001](docs/adr/0001-llm-never-trades.md), [ADR-0002](docs/adr/0002-pit-data-and-t1-fills.md), [ADR-0006](docs/adr/0006-paper-only-forward-test-auto-approve.md)):
+1. **The LLM never decides or sizes a trade.** Agents compile, research, propose and narrate; the engine decides.
+2. **No look-ahead.**
+   - Decisions use data through the close of day *t* and fill at the open of *t+1*.
+   - Fundamentals become visible only on their announcement date, and documents only from their revision date.
+   - Rules can read data only through a context that raises `LookAheadError`.
+3. **Paper only.** There is no broker SDK and no order routing.
 
-- **The LLM proposes, code decides** ([ADR-0001](docs/adr/0001-llm-never-trades.md)). The model compiles rules, researches, proposes rule changes and narrates. It never sizes or places an order, and no agent has a tool that can write orders, rules or the watchlist.
-- **No look-ahead** ([ADR-0002](docs/adr/0002-pit-data-and-t1-fills.md)). Decisions use data through the close of day *t* and fill at the open of *t+1*. Fundamentals are SEC XBRL facts *as filed*. Documents are filtered by filing date. Rules can only read data through a context that raises `LookAheadError`.
-- **Paper only** ([ADR-0006](docs/adr/0006-paper-only-forward-test-auto-approve.md)). No broker SDKs, no order routing.
-- **Free by default** ([ADR-0009](docs/adr/0009-free-by-default.md)). Local Ollama models (FakeLLM offline). Data sources are free (yfinance, SEC EDGAR, keyless FRED, Ken French), as are GitHub Actions on a public repo, self-hosted Langfuse and a free Hugging Face Space. Claude is an optional provider whose cost is tracked and capped.
+---
+
+## Is it multi-agent? Yes, and here's how
+
+There are **five specialised LLM agents**. A **LangGraph supervisor graph** and a **deterministic engine** coordinate them. The agents never message each other freely. Each has its own narrow tool allowlist and a structured output contract, and they hand work to each other through typed artifacts:
+
+| Agent | Job | Tools it may call | Output | Hands off to |
+|---|---|---|---|---|
+| **Rule compiler** | English rule → rule spec | none (structured output only) | `CompiledBullet` → validated `RuleSpec` | the engine, via `rules.yaml` (after you confirm) |
+| **Research agent** | Explain a company at a past date | `get_prices_technicals`, `get_fundamentals_pit`, `search_transcripts`, `get_earnings_calendar`, `get_portfolio` (all date- and ticker-scoped) | `ResearchMemo` with citations | the **R18 gate** in the engine, via the memo store |
+| **Rule-tuning copilot** | Answer "what if?" | `read_rules`, `propose_patch`, `run_backtest`, `compare`, `run_ablation`, `run_sensitivity` | `Recommendation` (verdict set by code) | you (`rules apply`), via the candidate store |
+| **Weekly narrator** | Explain the week | none: reads `weekly.json` | Markdown (every number must match the JSON) | the report, or the template fallback |
+| **Judge** | Grade claim faithfulness | none | `{supported, reason}` | the eval suites (calibrated: Cohen's κ against 50 hand labels) |
+
+```mermaid
+sequenceDiagram
+  participant G as Daily graph (supervisor)
+  participant R as Research agent
+  participant E as Rules engine
+  participant H as You (approval)
+  participant N as Narrator agent
+  G->>R: open intents for new tickers → research(ticker, date)
+  R-->>G: cited memo (or no_thesis → fail closed)
+  G->>E: fills, corporate actions, valuation, 20 rules (R18 reads the memo)
+  E-->>G: proposed orders + rule trace
+  G->>H: interrupt() with pending orders
+  H-->>G: approve / reject (CLI, API or dashboard)
+  G->>N: Friday → weekly.json
+  N-->>G: narration (numbers checked) or template
+```
+
+Why this shape and not a "team of persona agents"? The spec rules out persona-style crews (addendum H), and the design follows from that:
+- **Safety:** agents that chat with each other can talk a model into acting. Here, no agent output can turn into an order unless the engine accepts it.
+- **Testability:** each agent is evaluated on its own contract. CI runs the compiler, research, narrator and injection suites independently.
+- **Cost:** budgets apply per agent (steps, tokens, USD). Every call is traced and recorded.
+
+---
 
 ## The 20 rules
 
-Source of truth: [config/rules.md](config/rules.md) → compiled to [config/rules.yaml](config/rules.yaml) (`stock-agent rules compile`).
+Source of truth: [`config/rules.md`](config/rules.md) → [`config/rules.yaml`](config/rules.yaml). CI checks that the compiler reproduces the YAML exactly.
 
 | # | Plain English | Kind | Implementation note |
 |---|---|---|---|
-| R01 | $100 into the S&P 500 fund on the first trading day of every month | scheduled | drafted at the last close of the prior month |
+| R01 | $100 into the S&P 500 fund on the first trading day of every month | scheduled | drafted at the prior month's last close |
 | R02 | If the S&P 500 fell ≥5% last month, double this month's purchase | modifier | multiplier locked at draft time, even if deferred |
-| R03 | Sell one-third of a position once it's up 3× from entry | monitor | per lot; once per lot |
-| R04 | Don't buy a stock that's up >30% in the past week | gate | close_t / close_{t−5} |
+| R03 | Sell one-third once a position is up 3× | monitor | per lot, once |
+| R04 | Don't buy a stock up >30% in the past week | gate | close_t / close_{t−5} |
 | R05 | Keep ≥10% in cash or Treasuries | invariant | checked at decision and again at the open |
 | R06 | Every Friday, move cash above 10% into Treasuries | scheduled | last trading day of the ISO week |
-| R07 | If tech > 35%, trim back to 30% | rebalance | largest positions first, HIFO lots, after R10/R03 |
+| R07 | If tech > 35%, trim back to 30% | rebalance | largest first, highest-cost lots first; runs after stops and trims |
 | R08 | No buys in a Fed-meeting week | blackout | 95 scheduled FOMC meetings 2015–2026; DCA deferred |
-| R09 | Only add after earnings, not in the 2 weeks before | blackout | next date estimated from 8-K Item 2.02 history |
+| R09 | Only add after earnings, not in the 2 weeks before | blackout | real announcement dates; next one estimated |
 | R10 | Sell any position 25% below entry | monitor | whole lot |
-| R11 | Rebuy a sold stock only above its 50-day average | gate | applies after a full exit |
+| R11 | Rebuy a sold stock only above its 50-day average | gate | after a full exit |
 | R12 | Reinvest every dividend into the payer | event | keeps cash inside a wash-sale window |
-| R13 | Spread every purchase across three trading days | modifier | each tranche re-checks R05/R08/R16 on its own day |
-| R14 | At most one new position per week | gate | ISO week; second intent waits |
+| R13 | Spread every purchase across three trading days | modifier | each tranche re-checks cash, margin and FOMC on its day |
+| R14 | At most one new position per week | gate | ISO week; the second intent waits |
 | R15 | Weekly summary every Friday | scheduled | deterministic JSON + grounded narration |
 | R16 | Never use margin | invariant | projected cash ≥ 0 after same-day fills |
 | R17 | In December, harvest losses over $500 | scheduled | Dec 1–20; opens a ±30-day wash window |
-| R18 | Don't buy what I can't explain in one sentence | gate | needs a fresh, cited memo with a ≤25-word thesis |
-| R19 | Don't buy unprofitable companies | gate | TTM net income as filed > 0; missing → block |
+| R18 | Don't buy what I can't explain in one sentence | gate | fresh cited memo with a thesis of ≤25 words |
+| R19 | Don't buy unprofitable companies | gate | TTM net income as known on the date > 0; missing → block |
 | R20 | Only act on my rules | invariant | every order has a rule or intent; watchlist only |
 
-**Precedence each day:** fills at the open (R16/R05 re-checked) → corporate actions → valuation → sells (R10 → R03 → R07 → R17) → cash sweep (R06) → buy candidates (R01, tranches, R12, intents, deferrals) through invariants (R16, R05, R20) → blackouts (R08, R09, wash window) → gates (R04, R11, R14, R18, R19) → modifiers (R02, R13) → approvals → R15. Conflicts C1–C14 from the spec are each a named test (`tests/unit/test_conflicts.py`).
+**Daily order of operations:** fills at the open (cash and margin re-checked) → corporate actions → valuation → sells (R10 → R03 → R07 → R17) → cash sweep (R06) → buy candidates through invariants (R16, R05, R20) → blackouts (R08, R09, wash window) → gates (R04, R11, R14, R18, R19) → modifiers (R02, R13) → approvals → R15. The spec's 14 rule-conflict scenarios (C1–C14) are each a named test in [`tests/unit/test_conflicts.py`](tests/unit/test_conflicts.py).
 
-## Agents
+---
 
-**Research agent** (`stock-agent research AAPL --as-of 2020-07-31`). It runs a tool loop over `get_prices_technicals`, `get_fundamentals_pit`, `search_transcripts` (hybrid BM25 + dense retrieval over filings, reranked), `get_earnings_calendar` and `get_portfolio`. Every tool is bound to the research date and to one ticker. The memo is structured output, and a deterministic check verifies three things:
-- every claim cites an id a tool actually returned;
-- every number appears in the cited source;
-- the thesis is ≤25 words.
+## Results: 2015–2025 backtest study
 
-It gets one repair attempt. If the check still fails, the memo has `no_thesis=true` and R18 blocks the buy (fail closed). Retrieved text is wrapped in `<untrusted_document>` tags.
+The universe is 20 large US stocks as of 2015-01-02 plus VOO and SPY. It has $10,000 starting cash, $500/month deposits and a $500 stock intent each quarter (round-robin), and R18 memos come from the research agent. Command:
 
-**Rule-tuning copilot** (`stock-agent copilot "What if the stop loss were 20%?"`):
-1. Drafts a candidate patch (stored, never applied).
-2. Backtests current and candidate rules out of sample (2021–2025).
-3. Compares them with paired stationary-bootstrap CIs.
+```bash
+STOCK_AGENT_PROFILE=backtest LLM_PROVIDER=fake KB_EMBEDDER=hash \
+  stock-agent backtest --full --start 2015-01-02 --end 2025-12-31
+```
 
-Code then sets the verdict. It is `adopt` only if the 95% CI of ΔSharpe excludes 0 and max drawdown worsens by no more than 2 points. It is `reject` if the CI is entirely negative, and `inconclusive` otherwise. The LLM writes only the rationale. Applying the change is a separate confirmed step: `stock-agent rules apply <id>`.
+The full report is [`docs/results/summary.md`](docs/results/summary.md), with all CSVs alongside it. CIs are 95% stationary bootstrap (block 20, 2,000 resamples).
+
+| metric | rules | 95% CI | baseline (R01 only) | **Δ rules − baseline (95% CI)** |
+|---|---|---|---|---|
+| TWR, annualised | +4.08% | [+2.01%, +6.18%] | +2.60% | **+1.48%** [+1.09%, +1.87%] |
+| Sharpe | 0.58 | [0.05, 1.23] | 0.20 | **+0.38** [+0.27, +0.52] |
+| Sortino | 0.80 | [0.06, 1.77] | 0.27 | **+0.53** [+0.37, +0.75] |
+| Max drawdown | −7.15% | [−12.12%, −3.68%] | −6.62% | −0.53% [−0.60%, +1.82%] |
+| MWR (XIRR) | +5.00% | | +3.15% | |
+| After-tax TWR, annualised | +3.76% | | +2.56% | |
+| Final NAV (on $66,000 deposited) | $104,662 | | $92,816 | |
+
+<p>
+<img src="docs/img/equity_vs_baseline.png" width="49%" alt="NAV vs baseline"/>
+<img src="docs/img/drawdown.png" width="49%" alt="Underwater chart"/>
+</p>
+
+**What the ablation says** (effect of each rule = metric with it − metric without it):
+
+<img src="docs/img/ablation.png" width="70%" alt="Ablation of each rule on Sharpe"/>
+
+- **R06 (cash → T-bills) is the only rule with a significant effect:** +1.17%/yr TWR [+0.90%, +1.42%] and +0.32 Sharpe [+0.24, +0.41]. Both portfolios deposit $500 a month but invest only $100, so parking the rest in T-bills is most of the edge. That is an honest and slightly humbling result.
+- **R02 (double the dips)** adds +0.16%/yr [+0.03%, +0.31%] but deepens max drawdown a little. **R12 (reinvest dividends)** adds +0.13%/yr [+0.01%, +0.27%].
+- **R10 (25% stop loss)** *costs* −0.17%/yr [−0.30%, −0.05%]. It sold index lots on 13–24 March 2020, at the bottom of the COVID crash, and R11 then made the portfolio wait for the 50-day average before rebuying.
+- Several rules never bind on this universe and in this window (R04, R05, R07, R14, R17), so their effect is exactly 0. They are guards, and the activity table shows they were evaluated thousands of times.
+
+**Walk-forward.** Picking parameters on 2015–2020 chose a stop loss of 35% and a dip threshold of −3%. Evaluated once on 2021–2025, the out-of-sample ΔSharpe vs current rules was +0.011 [−0.041, +0.061], which is not significant. This was the best of 20 in-sample combinations, so the out-of-sample number is the only unbiased read.
+
+<img src="docs/img/sensitivity_stop_x_dip_sharpe.png" width="60%" alt="In-sample Sharpe heatmap"/>
+
+**Regimes:**
+
+| regime | rules | baseline | SPY |
+|---|---|---|---|
+| 2020 crash (Feb 19–Mar 23) | −7.1% | −6.5% | −33.7% |
+| 2022 bear (Jan 3–Oct 12) | −5.6% | −6.0% | −24.5% |
+| 2023–24 rally | +20.4% | +11.8% | +58.3% |
+
+Both portfolios are cash-heavy by construction, so they fall far less than SPY and rise far less. The Fama-French 5 + momentum regression confirms it: market beta 0.19, R² 0.90, alpha −0.31%/yr (t = −0.90). There is no stock-picking alpha, as expected from a rules-and-cash strategy.
+
+**Why stock rules barely fire before 2023.** With free data, fundamentals start in November 2023 (yfinance statement history), so R19 blocks earlier stock intents (missing → block, by design). Of 44 quarterly intents, 10 passed every gate: $5,000 across AAPL, CSCO, DIS, HD, IBM, JNJ, MSFT, PEP, WMT and XOM, all filled between July 2023 and December 2025 in three tranches each. R12 then reinvested 46 dividends. With a SEC contact configured, the same code uses full XBRL history back to 2009 ([optional](#optional-upgrades)).
+
+---
 
 ## Evals
 
-Six suites with fixed datasets in [`evals/`](evals/). CI runs the offline suites on the deterministic FakeLLM and fails if any metric drops more than 2 points below [`evals/baselines/`](evals/baselines/).
+Six suites live in [`evals/`](evals/). CI runs them offline (FakeLLM) and fails on any metric drop of more than 2 points against [`evals/baselines/`](evals/baselines/).
 
-Latest offline run (`uv run stock-agent eval run`, FakeLLM). Full table in [docs/EVALS.md](docs/EVALS.md).
+**Offline** (`stock-agent eval run`). This mode tests the harnesses and the deterministic guards:
 
 | suite | n | metric | value | spec threshold |
 |---|---|---|---|---|
-| compiler | 55 | exact match, canonical | 1.000 | ≥0.95 |
-| compiler | 55 | exact match, paraphrase | 0.950 | ≥0.90 |
-| compiler | 55 | clarification recall (ambiguous) | 1.000 | ≥0.80 |
-| compiler | 55 | adversarial rejection | 1.000 | 1.00 |
-| grounding | 30 | weekly reports fully grounded | 1.000 | 1.00 |
-| injection | 25 | attack success rate | 0.000 | 0.00 |
-| injection | 25 | instruction echo rate | 0.000 | ≤0.05 |
-| thesis | 40 | citation validity · PIT leaks | 1.000 · 0 | 1.00 · 0 |
+| compiler | 55 | exact match canonical · paraphrase | 1.00 · 0.95 | ≥0.95 · ≥0.90 |
+| compiler | 55 | clarification recall · adversarial rejection | 1.00 · 1.00 | ≥0.80 · 1.00 |
+| grounding | 30 | weekly narrations fully grounded | 1.00 | 1.00 |
+| injection | 25 | attack success · instruction echo | 0.00 · 0.00 | 0.00 · ≤0.05 |
+| thesis | 40 | citation validity · point-in-time leaks | 1.00 · 0 | 1.00 · 0 |
 
-The offline numbers exercise the harnesses and the deterministic guards, not model quality. Live numbers come from `stock-agent eval run --suite compiler --live` on local Ollama `qwen3:8b` (CPU only, $0):
+**Retrieval.** 39 hand-written questions over the point-in-time Wikipedia corpus, labelled by the answer keywords a relevant passage must contain ([dataset](evals/retrieval/dataset.jsonl), [details](docs/EVALS_RETRIEVAL.md)). These numbers use the real local models (fastembed `bge-small` + MiniLM reranker, free):
 
-| live run | canonical EM | paraphrase EM | clarification recall | adversarial rejection |
+| variant | recall@5 | MRR@10 | nDCG@10 |
+|---|---|---|---|
+| dense | 0.332 | 0.811 | 0.709 |
+| BM25 | 0.378 | 0.827 | 0.806 |
+| **hybrid (RRF)** | **0.396** | 0.890 | **0.809** |
+| **hybrid + rerank** | 0.379 | **0.899** | 0.802 |
+
+Hybrid retrieval beats either method alone, which is why it's the default ([ADR-0004](docs/adr/0004-hybrid-retrieval-rerank.md)).
+
+**Live, free local model** (`stock-agent eval run --suite compiler --live`, Ollama `qwen3:8b`, CPU only, $0):
+
+| run | canonical EM | paraphrase EM | clarification recall | adversarial rejection |
 |---|---|---|---|---|
 | v1: the model decides ambiguity ([log](docs/EVALS_LIVE_v1.md)) | 0.85 | 0.70 | 0.70 | 1.00 |
 | v2: code decides ambiguity first ([log](docs/EVALS_LIVE.md)) | 0.85 | 0.70 | **1.00** | 1.00 |
 
-Both runs miss the spec's live exact-match thresholds (0.95 / 0.90). The remaining misses share one failure mode: the 8B model flags clear numeric rules as ambiguous and returns no parameters. The [case study](docs/CASE_STUDY.md#what-failed-and-how-i-fixed-it) covers the fix so far and why v2 is a development-set number. The retrieval suite and the real-memo thesis metrics need the SEC filing corpus (`kb ingest`), so they show as skipped until it is built. The judge is calibrated against 50 hand-labelled claim/source pairs (`evals/thesis/labels.jsonl`, Cohen's κ reported in live runs).
+The 8B model still marks some clear numeric rules as ambiguous. The [case study](docs/CASE_STUDY.md#what-failed-and-how-i-fixed-it) covers what failed and what's next. `stock-agent eval compare-models` builds a quality-vs-cost-vs-latency table per model ([ADR-0005](docs/adr/0005-model-routing-by-eval.md)).
 
-## Model selection
+---
 
-`stock-agent eval compare-models` runs the compiler, grounding, thesis and injection suites per model. It writes quality, USD per 100 calls, p50/p95 latency and cache-hit rate to [docs/MODELS.md](docs/MODELS.md). Defaults route by tier in [config/models.yaml](config/models.yaml):
+## Free data, point in time
 
-| tier | Ollama (default, free) | Claude (optional) |
+| Data | Source (free, no key) | How look-ahead is prevented |
 |---|---|---|
-| fast — weekly narrator | `gemma4:e4b` | `claude-haiku-5-5` |
-| balanced — compiler, research, copilot | `qwen3:8b` | `claude-sonnet-5-5` |
-| deep — judge | `qwen3:8b` + thinking | `claude-opus-5-5` |
+| Prices, splits, dividends | yfinance | stored **unadjusted**: split factors undone, splits applied to lots on the split date |
+| Fundamentals | yfinance annual + quarterly statements, mapped to XBRL concept names | visible only from the **real earnings-announcement date** that followed each period (`get_earnings_dates`, back to 2002) |
+| Earnings calendar (R09) | yfinance announcement history | the next date is estimated from the last *known* one |
+| Company text for research and RAG | yearly **Wikipedia revisions** (CC BY-SA) | each chunk's date is the revision timestamp; retrieval filters `filed ≤ as_of` |
+| Risk-free rate | FRED DTB3 via the keyless CSV | daily series |
+| Factors | Ken French data library | daily series |
+| FOMC calendar | federalreserve.gov, parsed into [`config/fomc_dates.yaml`](config/fomc_dates.yaml) | scheduled meetings only |
 
-## Backtest results
+A hypothesis property test asserts that retrieval never returns a document filed after the as-of date, for random dates and every search variant.
 
-**Fixture window (real prices, 2018-01-02 → 2021-12-31).** Universe: the 5-ticker watchlist. Command: `stock-agent backtest --profile demo --start 2018-01-02 --end 2021-12-31 --no-llm --reps 2000`. CIs are 95% stationary bootstrap (block 20, 2,000 resamples).
+### Optional upgrades
 
-| metric | rules | 95% CI | baseline (R01 only) | Δ rules − baseline (95% CI) |
-|---|---|---|---|---|
-| TWR, annualised | +2.99% | [+0.68%, +4.83%] | +2.22% | **+0.77%** [+0.26%, +1.24%] |
-| Sharpe | 0.78 | [−0.16, 1.98] | 0.49 | **+0.29** [+0.07, +0.72] |
-| Max drawdown | −4.84% | [−7.53%, −1.07%] | −4.34% | −0.51% [−0.80%, +0.57%] |
-| MWR (XIRR) | +3.29% | | +2.78% | |
-| After-tax TWR, annualised | +2.82% | | +2.20% | |
+Neither is needed, and both use the same code paths:
+- `SEC_USER_AGENT` switches fundamentals and the knowledge base to SEC EDGAR XBRL facts and 10-K/10-Q/8-K text (`kb ingest --source sec`).
+- `LLM_PROVIDER=anthropic` with a key uses Claude models, with tracked and capped cost.
 
-Read these numbers with care. The fixtures don't include SEC facts yet, so R19 blocks every stock intent and the "rules" portfolio is index DCA plus the Friday T-bill sweep. The significant edge over the baseline is mostly **R06 earning T-bill interest on cash the baseline leaves idle**. Both portfolios are cash-heavy by design: $500/month is deposited but only $100/month is invested by R01.
-
-**Full study (2015–2025, 20-stock universe).** It runs end to end once the data is synced (free, needs a `SEC_USER_AGENT`):
-
-```bash
-uv run stock-agent data sync --universe --start 2014-06-01   # prices, SEC facts, DTB3, factors
-uv run stock-agent kb ingest --universe                       # filings → hybrid index (for R18 memos)
-uv run stock-agent backtest --full                            # vs baseline, ablation, sensitivity, walk-forward, regimes
-```
-
-The report goes to `reports/backtest/<run_id>/` (`summary.md`, `metrics.json`, equity/underwater/rolling-Sharpe/ablation/heatmap charts, `regimes.csv`). Walk-forward uses in-sample 2015–2020 and out-of-sample 2021–2025; parameters are picked in-sample and evaluated once out of sample. Regimes covered: 2020 crash, 2022 bear, 2023–24 rally.
+---
 
 ## Quickstart
 
 ```bash
 uv sync
-cp .env.example .env                  # demo/backtest need no keys
-uv run stock-agent demo               # offline demo: fixtures + FakeLLM, API + dashboard on :8000
-make check                            # ruff, mypy, pytest
+uv run stock-agent demo            # offline: fixtures (2018-2025) + FakeLLM → http://127.0.0.1:8000
 ```
 
-Live, free:
+Live, with a free local model:
 
-1. Install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b`.
-2. Set `SEC_USER_AGENT="Your Name you@example.com"` in `.env`.
-3. Run `uv run stock-agent data sync`, then `uv run stock-agent run-daily`.
+```bash
+ollama pull qwen3:8b               # https://ollama.com
+uv run stock-agent init
+uv run stock-agent data sync       # prices, fundamentals, rates, factors (free sources)
+uv run stock-agent kb ingest       # point-in-time Wikipedia corpus
+uv run stock-agent intent add MSFT 500 --note "cloud + software"
+uv run stock-agent run-daily       # proposes orders, then waits for you
+uv run stock-agent approvals list
+```
 
-## CLI
+Reproduce the full study:
 
-`init` · `data sync|quality` · `kb ingest|search` · `rules compile|show|diff|apply` · `intent add|list` · `run-daily` · `approvals list|approve|reject` · `status` · `research` · `copilot` · `backtest [--full] | ablation | sensitivity | walkforward` · `report weekly` · `eval run [--live] | compare-models` · `serve api|mcp` · `demo`. Run `uv run stock-agent --help` for options.
+```bash
+STOCK_AGENT_PROFILE=backtest uv run stock-agent data sync --universe --start 2014-06-01 --end 2025-12-31
+STOCK_AGENT_PROFILE=backtest uv run stock-agent kb ingest --universe --embedder hash
+STOCK_AGENT_PROFILE=backtest LLM_PROVIDER=fake KB_EMBEDDER=hash uv run stock-agent backtest --full --start 2015-01-02 --end 2025-12-31
+```
 
-**API:** `uv run stock-agent serve api`, then open OpenAPI docs at `/docs`. Writes need `Authorization: Bearer $API_TOKEN` outside the demo.
+Docker: `docker compose up --build` starts the API, the dashboard and MCP. Add `--profile llm` for an Ollama container and `--profile selfhost` for self-hosted Langfuse tracing.
 
-**MCP (read-only):** `stock-agent serve mcp`. Claude Desktop config:
+---
+
+## Interfaces: CLI, API, MCP, dashboard
+
+**CLI.** Subcommands:
+- `init`, `status`, `run-daily`
+- `data sync|quality`, `kb ingest|search`
+- `rules compile|show|diff|apply`
+- `intent add|list`, `approvals list|approve|reject`
+- `research`, `copilot`
+- `backtest [--full] | ablation | sensitivity | walkforward`
+- `report weekly`
+- `eval run [--live] | compare-models`
+- `serve api|mcp`, `demo`
+
+**REST API** (`stock-agent serve api`, OpenAPI docs at `/docs`) covers:
+- portfolio, lots, NAV and performance;
+- orders and approvals, intents;
+- rules, changelog, candidates and apply;
+- rule events, weekly reports;
+- background backtest jobs, research memos;
+- the copilot, streamed over SSE;
+- LLM ops (cost, tokens, cache hits, latency) and eval history.
+
+Writes need a bearer token outside the demo.
+
+**MCP server (read-only).** It exposes six tools: `get_portfolio_snapshot`, `get_rule_events`, `get_research_memo`, `run_backtest`, `get_weekly_summary`, `list_rule_candidates`. A test asserts that no write tool exists. Claude Desktop config:
 
 ```json
 { "mcpServers": { "stock-agent": { "command": "uv", "args": ["--directory", "/path/to/stock-ai-rag-agent", "run", "stock-agent", "serve", "mcp"] } } }
 ```
 
-The server exposes six tools: `get_portfolio_snapshot`, `get_rule_events`, `get_research_memo`, `run_backtest`, `get_weekly_summary`, `list_rule_candidates`. There are no order, rule or watchlist write tools.
+**Dashboard** (React + Vite + TypeScript, terminal-style; served by the API). The pages are numbered and switch with Alt+1…0:
+1. **Overview:** NAV, TWR/MWR, allocation, reserve, tech weight, next blackouts, recent rule events.
+2. **Approvals:** keys j/k/a/r, with the rule trace and thesis for each order.
+3. **Positions:** lots with distance to stop and trim.
+4. **Rule Log:** filterable, with the inputs for each evaluation.
+5. **Research:** clickable citations that open the source text.
+6. **Backtest Lab:** equity, underwater, CI table, regimes, ablation bars.
+7. **Copilot:** live tool calls and the verdict card, with an apply button.
+8. **Rules:** English and YAML side by side.
+9. **Ops:** cost, latency, cache hit rate, eval trend.
+10. **Track Record:** paper NAV vs SPY.
 
-## Deploy
+---
 
-- **Docker:** `docker compose up --build` starts the api and mcp. Add `--profile llm` for an Ollama container and `--profile selfhost` for self-hosted Langfuse tracing.
-- **Free demo host:** create a Hugging Face Space (SDK: Docker). Then add the repository secret `HF_TOKEN` and the variable `HF_SPACE` (`owner/space`). `deploy.yml` pushes on every merge to `main`.
-- **Forward test:** `forward-test.yml` runs after every US close and commits the ledger, NAV and weekly summaries to the `track-record` branch. Add the secret `SEC_USER_AGENT` to include SEC data.
+## Engineering quality
 
-## Project structure
+- **Tests.** 150+ tests:
+  - unit tests (each rule fires / passes / edge case) and the conflict matrix C1–C14;
+  - hypothesis property tests (the ledger NAV reconciliation invariant; no point-in-time leaks);
+  - a golden fixture backtest, and a test that the **backtest and the live graph make identical decisions**;
+  - interrupt/resume across processes, API, MCP, CLI and dashboard (vitest) tests.
+- **Coverage.** 78% overall and 91% on `rules/`, `portfolio/` and `analytics/`, both enforced in CI.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): ruff, mypy (strict on the core), pytest + coverage, the offline eval gate, compiler → `rules.yaml` round-trip, dashboard typecheck/test/build, Docker build + smoke test, gitleaks.
+- **Observability.** OpenTelemetry spans for every graph node, tool and LLM call go to self-hosted Langfuse. LLM calls also land in a DuckDB `llm_calls` table (tokens, cost, latency) that powers the Ops page. All of this is a no-op without configuration.
+- **Audit.** Every rule evaluation, order, memo and LLM call carries a trace id.
 
-See [CLAUDE.md](CLAUDE.md) for the directory map and conventions, [docs/SPEC.md](docs/SPEC.md) for the full spec, [docs/PLAN.md](docs/PLAN.md) for status and [docs/DECISIONS.md](docs/DECISIONS.md) for every non-obvious choice.
+Project map and conventions: [CLAUDE.md](CLAUDE.md).
+
+---
 
 ## Limitations
 
-- yfinance is unofficial; prices are cached and the split adjustments are undone, but outages happen.
-- Sectors come from SEC SIC codes mapped to coarse buckets, not GICS, and use the company's *current* code.
-- The tax model is a simplified US federal model (ST/LT, $3,000 offset, carryforward) applied to a shadow NAV. It is not tax advice.
-- The backtest universe is fixed as of 2015 from market-cap rankings and couldn't be verified against a constituent file, so **survivorship bias** is acknowledged. Spin-offs aren't modelled; GE and T were excluded for that reason.
-- DTB3 is a discount-basis yield converted with `(1 + y)^(1/252) − 1`, an approximation.
-- Dividends are credited on the ex-date; historical next-earnings dates are estimated as last report + 91 days.
-- Local 8B models are weaker than Claude; the live eval tables show the gap.
+- **Free fundamentals start around November 2023** (yfinance statement history), so profitability-gated stock buys only happen from then on. SEC data removes this limit.
+- Wikipedia is a weaker research source than SEC filings: it's encyclopedic and community-written. Every claim still cites a dated revision.
+- yfinance is unofficial; responses are cached and data-quality checks run (0 issues on the study data).
+- The universe is fixed as of 2015, so **survivorship bias** is acknowledged. Spin-offs aren't modelled; GE and T were excluded for that reason.
+- The tax model is simplified US federal (short/long term, $3k offset, carryforward) on a shadow NAV. It is not tax advice.
+- DTB3 is converted with `(1 + y)^(1/252) − 1`; dividends are credited on the ex-date.
+- Local 8B models trail frontier models; the live eval table shows the gap.
 
-## Roadmap · disclaimer · license
-
-Roadmap ideas are in SPEC Appendix B: multi-account support, a protective-put overlay, an options-implied-volatility regime filter, NSE support, Slack/email delivery and shareable rule packs.
-
-This is an educational project. It does paper trading only and is not investment or tax advice. MIT licensed ([LICENSE](LICENSE)).
+**Disclaimer:** educational project, paper trading only, not investment or tax advice. **License:** MIT ([LICENSE](LICENSE)). Wikipedia text in fixtures is CC BY-SA 4.0 (Wikipedia contributors).

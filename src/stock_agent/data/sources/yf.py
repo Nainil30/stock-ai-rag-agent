@@ -80,3 +80,29 @@ def next_earnings_date(ticker: str) -> date | None:
         return None
     first = dates[0]
     return first if isinstance(first, date) else None
+
+
+YF_SECTORS = {
+    "Technology": "Technology",
+    "Communication Services": "Communication",
+    "Healthcare": "Health Care",
+    "Financial Services": "Financials",
+    "Energy": "Energy",
+    "Utilities": "Utilities",
+    "Consumer Defensive": "Consumer Staples",
+    "Consumer Cyclical": "Consumer Discretionary",
+    "Basic Materials": "Materials",
+    "Industrials": "Industrials",
+    "Real Estate": "Real Estate",
+}
+
+
+def sector(ticker: str) -> str:
+    """Current sector from yfinance (static classification, like SIC; used without SEC)."""
+    import yfinance as yf  # noqa: PLC0415
+
+    try:
+        raw = str(yf.Ticker(ticker).info.get("sector") or "")
+    except Exception:
+        return "Other"
+    return YF_SECTORS.get(raw, raw or "Other")

@@ -1,6 +1,8 @@
 """Build the offline test/demo fixture set (SPEC §7.8).
 
-5 watchlist tickers + VOO + SPY, 2018-01-01..2021-12-31: prices, actions, SEC facts/filings/earnings,
+5 watchlist tickers + VOO + SPY, 2018-01-01..2025-12-31: prices, actions, fundamentals and earnings
+dates (free yfinance statements, or SEC when SEC_USER_AGENT is set), plus a point-in-time
+knowledge base of yearly Wikipedia revisions in ``tests/fixtures/kb/chunks.parquet``,
 DTB3 and Ken French factors, written as Parquet under ``tests/fixtures/market/`` (< 10 MB).
 
 Usage:  uv run python scripts/build_fixtures.py [--sources prices,sec,rf,factors]
@@ -20,11 +22,13 @@ from stock_agent.data.cache import RawCache
 from stock_agent.data.market import SectorMap
 from stock_agent.data.sync import ALL_SOURCES, sync
 from stock_agent.data.warehouse import MARKET_TABLES, Warehouse
+from stock_agent.knowledge.index import HashEmbedder, KnowledgeIndex
+from stock_agent.knowledge.ingest import ingest_wiki
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tests" / "fixtures" / "market"
-START, END = date(2018, 1, 1), date(2021, 12, 31)
-FACTS_FROM = date(2016, 1, 1)  # TTM as of 2018 needs 2016-2017 filings
+START, END = date(2018, 1, 1), date(2025, 12, 31)
+FACTS_FROM = date(2016, 1, 1)
 
 
 def main() -> None:
@@ -69,6 +73,17 @@ def main() -> None:
     size = sum(p.stat().st_size for p in OUT.glob("*.parquet"))
     print(f"fixtures: {size / 1e6:.2f} MB in {OUT}")
     print(pd.read_parquet(OUT / "prices.parquet").groupby("ticker").size())
+    build_kb(settings, [t for t in tickers if t not in ("VOO", "SPY")])
+
+
+def build_kb(settings: Settings, tickers: list[str]) -> None:
+
+    kb = ROOT / "tests" / "fixtures" / "kb"
+    kb.mkdir(parents=True, exist_ok=True)
+    idx = KnowledgeIndex(None, HashEmbedder())
+    counts = ingest_wiki(idx, RawCache(settings.data_dir), ROOT / "config", tickers, START, END)
+    idx.chunks.to_parquet(kb / "chunks.parquet", index=False)
+    print("kb", counts, f"{(kb / 'chunks.parquet').stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

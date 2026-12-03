@@ -21,6 +21,7 @@ from stock_agent.knowledge.index import (
     HashEmbedder,
     KnowledgeIndex,
     OverlapReranker,
+    load_in_memory,
 )
 from stock_agent.knowledge.retrieve import Retriever
 from stock_agent.llm.client import LLM, CallRecord, make_llm
@@ -49,8 +50,11 @@ def llm_for(rt: Runtime, run_id: str | None = None) -> LLM:
 
 
 def kb_dir(rt: Runtime) -> Path:
+    env = os.environ.get("STOCK_AGENT_KB")
+    if env:
+        return Path(env)
     if rt.profile is Profile.DEMO:
-        return Path(os.environ.get("STOCK_AGENT_KB", FIXTURE_KB))
+        return FIXTURE_KB
     return rt.data_dir / "kb"
 
 
@@ -58,12 +62,32 @@ def retriever_for(rt: Runtime) -> Retriever | None:
     d = kb_dir(rt)
     if not (d / "chunks.parquet").exists():
         return None
-    mode = os.environ.get("KB_EMBEDDER", "hash" if rt.profile is Profile.DEMO else "fastembed")
+    fixture = rt.profile is Profile.DEMO or d.resolve() == FIXTURE_KB.resolve()
+    mode = os.environ.get("KB_EMBEDDER", "hash" if fixture else "fastembed")
+    if fixture:
+        # committed fixture corpus: index it in memory, never write into the repo
+        key = (str(d), mode)
+        if key not in _MEM_INDEX:
+            emb = (
+                FastEmbedder(cache_dir=rt.data_dir / "models")
+                if mode == "fastembed"
+                else HashEmbedder()
+            )
+            _MEM_INDEX[key] = load_in_memory(d / "chunks.parquet", emb)
+        rer = (
+            FastReranker(cache_dir=rt.data_dir / "models")
+            if mode == "fastembed"
+            else OverlapReranker()
+        )
+        return Retriever(_MEM_INDEX[key], rer)
     if mode == "fastembed":
         cache = rt.data_dir / "models"
         idx = KnowledgeIndex(d, FastEmbedder(cache_dir=cache))
         return Retriever(idx, FastReranker(cache_dir=cache))
     return Retriever(KnowledgeIndex(d, HashEmbedder()), OverlapReranker())
+
+
+_MEM_INDEX: dict[tuple[str, str], KnowledgeIndex] = {}
 
 
 def narrator_for(rt: Runtime) -> Narrator | None:
