@@ -1,0 +1,65 @@
+name: evals-live
+
+# Live eval suites against a real model, started manually (Actions → evals-live → Run). Default
+# provider is a free Ollama model running on the GitHub runner (public repo → free minutes). Choose "anthropic" only if you add an
+# ANTHROPIC_API_KEY secret and accept the (capped) cost. Results are uploaded as an artifact;
+# updating evals/baselines requires an explicit commit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "ollama (free) or anthropic (paid)"
+        default: ollama
+        type: choice
+        options: [ollama, anthropic]
+      model:
+        description: "Ollama model to pull"
+        default: "qwen3:8b"
+      suite:
+        description: "Suite (blank = all)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      LLM_PROVIDER: ${{ inputs.provider }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_MAX_USD_PER_RUN: "2.00"
+      OLLAMA_HOST: http://127.0.0.1:11434
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: start Ollama (free local model)
+        if: env.LLM_PROVIDER == 'ollama'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ inputs.model }}"
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path("config/models.yaml"); m = "${{ inputs.model }}"
+          s = p.read_text()
+          s = re.sub(r'(fast|balanced): "[^"]+"', lambda x: f'{x.group(1)}: "{m}"', s, count=2)
+          s = re.sub(r'deep: "[^"]+"', f'deep: "{m}"', s, count=1)
+          p.write_text(s)
+          PY
+      - name: live evals
+        run: uv run stock-agent eval run --live --no-gate ${{ inputs.suite && format('--suite {0}', inputs.suite) || '' }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evals-live-${{ github.run_id }}
+          path: |
+            reports/evals/
+            docs/EVALS_LIVE.md

@@ -1,0 +1,12 @@
+# Fixed backtest universe chosen up front to represent large US stocks as of 2015-01-02.
+# Selection: 20 of the largest US-listed companies by market cap at end-2014, as commonly reported
+# in end-of-2014 market-cap rankings. Membership could not be verified against a single citable,
+# freely redistributable constituent file, so survivorship bias is acknowledged (README Limitations).
+# Every name still trades today; companies that failed or were acquired after 2014 are absent.
+# Spin-offs are not modelled (spun shares are not credited): PFE/Viatris 2020, MRK/Organon 2021,
+# IBM/Kyndryl 2021, JNJ/Kenvue 2023 (exchange offer). GE and T were left out because their large
+# spin-offs (GE HealthCare, GE Vernova; WarnerMedia) would distort results.
+as_of: 2015-01-02
+source: "End-2014 US market-cap rankings (S&P 500 largest constituents); not verified against an index constituent file"
+survivorship_bias: acknowledged
+tickers: [AAPL, XOM, MSFT, JNJ, WFC, PG, JPM, CVX, VZ, PFE, KO, MRK, INTC, ORCL, WMT, PEP, CSCO, HD, DIS, IBM]

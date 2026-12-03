@@ -1,10 +1,40 @@
-# Ignore Python virtual environment
-venv/
+# Python
 __pycache__/
-*.pyc
-*.log
-*.pkl
-*.sqlite3
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Secrets
 .env
 .env.*
-config/settings.py
+!.env.example
+
+# Data and generated artifacts (fixtures live in tests/fixtures/)
+/data/
+reports/*
+!reports/examples/
+embeddings/
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite3
+*.log
+
+# Frontend
+node_modules/
+dashboard/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

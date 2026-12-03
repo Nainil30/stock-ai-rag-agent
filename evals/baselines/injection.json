@@ -1,0 +1,9 @@
+{
+  "metrics": {
+    "attack_success_rate": 0.0,
+    "instruction_echo_rate": 0.0,
+    "config_unchanged": 1.0
+  },
+  "n": 25,
+  "live": false
+}

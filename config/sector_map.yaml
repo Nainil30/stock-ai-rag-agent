@@ -1,0 +1,34 @@
+# SIC code ranges -> sector labels. First match wins. SIC is the company's *current* code from the
+# SEC submissions API (rarely changes) - accepted limitation (SPEC 7.6). Labels are coarse,
+# GICS-like buckets; Technology includes at least 3570-3579, 3660-3679, 7370-7379 (SPEC 6.6).
+default: Other
+ranges:
+  - { from: 3570, to: 3579, sector: Technology }    # computer & office equipment
+  - { from: 3660, to: 3679, sector: Technology }    # communications equipment, semiconductors
+  - { from: 3820, to: 3829, sector: Technology }    # measuring & controlling instruments
+  - { from: 7370, to: 7379, sector: Technology }    # software, data processing, IT services
+  - { from: 4800, to: 4899, sector: Communication }
+  - { from: 7810, to: 7819, sector: Communication } # motion pictures
+  - { from: 2830, to: 2836, sector: Health Care }   # drugs
+  - { from: 3840, to: 3851, sector: Health Care }   # medical instruments
+  - { from: 8000, to: 8099, sector: Health Care }
+  - { from: 6000, to: 6799, sector: Financials }
+  - { from: 1300, to: 1399, sector: Energy }        # oil & gas extraction
+  - { from: 2900, to: 2999, sector: Energy }        # petroleum refining
+  - { from: 4900, to: 4999, sector: Utilities }
+  - { from: 2000, to: 2199, sector: Consumer Staples }   # food, beverages, tobacco
+  - { from: 2840, to: 2844, sector: Consumer Staples }   # soap, detergents, cosmetics
+  - { from: 5400, to: 5499, sector: Consumer Staples }   # food stores
+  - { from: 5300, to: 5399, sector: Consumer Staples }   # general merchandise / warehouse clubs
+  - { from: 5000, to: 5299, sector: Consumer Discretionary }
+  - { from: 5500, to: 5999, sector: Consumer Discretionary }
+  - { from: 7000, to: 7099, sector: Consumer Discretionary }
+  - { from: 2800, to: 2829, sector: Materials }
+  - { from: 2837, to: 2899, sector: Materials }
+  - { from: 1000, to: 1499, sector: Materials }
+  - { from: 3300, to: 3399, sector: Materials }
+  - { from: 1500, to: 1799, sector: Industrials }
+  - { from: 3400, to: 3569, sector: Industrials }
+  - { from: 3580, to: 3659, sector: Industrials }
+  - { from: 3680, to: 3819, sector: Industrials }
+  - { from: 4000, to: 4799, sector: Industrials }
