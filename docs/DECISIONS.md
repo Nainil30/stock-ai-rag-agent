@@ -46,3 +46,25 @@ Non-obvious choices, newest last. Big ones also get an ADR in `docs/adr/`.
 | 2026-12-02 | Removed the Hugging Face deploy workflow and the nightly forward-test cron; live evals run on manual dispatch only. The forward-test profile still exists for local `run-daily`. | Keep them. | Owner asked for no live demo, no nightly cron and nothing that needs secrets. |
 | 2026-12-02 | Fixture knowledge base is committed as `chunks.parquet` only and indexed in memory with the hash embedder (no Chroma files in git). Each in-memory index gets its own Chroma collection name. | Commit a Chroma directory. | Chroma's in-memory clients share one backend per process; same-named collections leaked vectors across indexes (found by the hypothesis PIT test). |
 | 2026-12-02 | Retrieval eval set: 39 hand-written questions over the fixture Wikipedia corpus, labelled by required answer keywords (relevant = chunks filed ≤ as_of containing all keywords). | 100 LLM-generated questions. | Reproducible, point-in-time labels with no model in the loop; size limited by the free corpus. |
+
+## Personal use without exposing anyone's portfolio (2026-12)
+
+- **Private overlay, not edited templates.** `config/*.yaml` and `config/rules.md` are committed templates.
+  `stock-agent init` copies them once into `config/local/` (gitignored). Every read prefers the local copy,
+  and every write (rules compile/apply, changelog) goes there. So a fork can pull upstream changes without
+  conflicts, and personal files never show up in `git status`.
+- **The demo ignores the overlay.** `build_runtime` turns off `config/local/` for the demo profile, so a demo
+  on someone's own laptop shows fixtures only.
+- **Belt and braces.** `.gitignore` plus `scripts/check_private.py`, which runs in pre-commit, in CI, in
+  `stock-agent privacy check` and in `doctor`, refuses tracked ledgers, `.env`, `config/local`, holdings CSVs,
+  databases and generated reports. `examples/` holds fictional templates only.
+- **Holdings import validates everything or nothing.** Every row is checked; nothing is written until the
+  file is clean. It refuses to overwrite a ledger with orders unless `--replace`.
+- **Targets suggest; rules decide.** Underweights become intents (all 20 rules still apply). Overweights
+  are suggestions only, because sells belong to the rules and to the user (P1).
+- **Telegram is an approval surface, not an order surface.** It answers the configured chat id only. It
+  can approve or reject existing paper orders but cannot create orders, change rules or edit the
+  watchlist. It never logs the token. `SHOW_AMOUNTS=false` masks amounts there, in the CLI and in the
+  dashboard.
+- **SEC contact no longer required by `init`.** Free yfinance statements are the default; SEC stays an
+  optional upgrade.

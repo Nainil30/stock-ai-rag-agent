@@ -1,0 +1,8 @@
+# Example holdings import (fictional numbers). Copy to my-data/holdings.csv (gitignored), edit, then:
+#   uv run stock-agent portfolio import my-data/holdings.csv
+# One row per lot. cost_basis_per_share is what you paid per share. Use ticker CASH for cash (quantity = dollars).
+ticker,quantity,cost_basis_per_share,acquired_date
+VOO,12,380.00,2023-03-15
+MSFT,5,310.50,2023-06-01
+AAPL,8,172.25,2024-01-10
+CASH,2500,,

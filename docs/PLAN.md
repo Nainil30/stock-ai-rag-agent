@@ -7,8 +7,8 @@ Branch: `feat/rule-governed-portfolio-agent`. PR to `main` opens when the deploy
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-01 |
-| Current phase | Complete (no-access build). Optional: SEC data, Claude provider |
+| Last updated | 2026-12-13 |
+| Current phase | Complete (no-access build) + personal use: private config overlay, holdings import, targets, Telegram, privacy mode. See docs/GETTING_STARTED.md |
 | Last green commit | `159ff6e` (CI green: ruff, mypy, pytest on 3.11/3.12, gitleaks) |
 | Next step | None required. Optional: set SEC_USER_AGENT for full XBRL history; run `eval run --live` / `eval compare-models` on bigger local models |
 

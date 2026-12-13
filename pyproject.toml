@@ -90,7 +90,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"src/stock_agent/data/warehouse.py" = ["S608"]  # table/column names are checked against SCHEMA
+"src/stock_agent/data/warehouse.py" = ["S608"]
+"src/stock_agent/cli_personal.py" = ["S603"]  # runs our own scripts/check_private.py  # table/column names are checked against SCHEMA
 "tests/**" = ["S101", "PLR2004", "PLC0415", "SIM105", "S311"]
 
 [tool.mypy]

@@ -9,7 +9,7 @@ from pathlib import Path
 import exchange_calendars as xcals
 import pandas as pd
 
-from stock_agent.config import load_yaml
+from stock_agent.config import config_path, load_yaml
 
 
 @lru_cache(maxsize=1)
@@ -108,7 +108,7 @@ class FomcCalendar:
 
     @classmethod
     def load(cls, config_dir: Path) -> FomcCalendar:
-        raw = load_yaml(config_dir / "fomc_dates.yaml")
+        raw = load_yaml(config_path(config_dir, "fomc_dates.yaml"))
         return cls([[_as_date(x) for x in m] for m in raw["meetings"]])
 
     def is_fomc_week(self, d: date) -> bool:

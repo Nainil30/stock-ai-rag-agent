@@ -19,6 +19,12 @@ repos:
       - id: gitleaks
   - repo: local
     hooks:
+      - id: no-private-files
+        name: no personal files (ledger, .env, config/local, holdings)
+        entry: python scripts/check_private.py
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: mypy
         name: mypy
         entry: uv run mypy src

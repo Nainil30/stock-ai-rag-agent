@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useApi } from "./api";
+import { setShowAmounts, useApi } from "./api";
 import { Overview, Positions, TrackRecord } from "./pages/Portfolio";
 import { Approvals, RuleLog, Rules } from "./pages/Rules";
 import { BacktestLab, Copilot, OpsPage, Research } from "./pages/Lab";
@@ -10,11 +10,12 @@ const PAGES = [
   ["Ops", OpsPage], ["Track Record", TrackRecord],
 ] as const;
 
-type Meta = { profile: string; demo: boolean; llm_provider: string };
+type Meta = { profile: string; demo: boolean; llm_provider: string; show_amounts?: boolean };
 
 export default function App() {
   const [page, setPage] = useState(0);
   const meta = useApi<Meta>("meta", "/meta");
+  if (meta.data) setShowAmounts(meta.data.show_amounts !== false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === "INPUT") return;
@@ -32,6 +33,7 @@ export default function App() {
         <span className="text-term-dim">rule-governed paper portfolio</span>
         {meta.data?.demo && <span className="border border-term-red text-term-red px-1">DEMO · fixture data · FakeLLM</span>}
         {meta.data && <span className="text-term-dim">profile {meta.data.profile} · llm {meta.data.llm_provider}</span>}
+        {meta.data?.show_amounts === false && <span className="border border-term-amber px-1">PRIVACY MODE · amounts hidden</span>}
         <nav className="flex gap-1 ml-auto flex-wrap" role="tablist">
           {PAGES.map(([name], i) => (
             <button key={name} role="tab" aria-selected={i === page} title={`Alt+${(i + 1) % 10}`}

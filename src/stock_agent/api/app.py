@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from stock_agent import __version__, service
-from stock_agent.config import Profile
+from stock_agent.config import Profile, config_path, local_config_path
 from stock_agent.runtime import PACKAGE_ROOT, Runtime, build_runtime
 
 DASHBOARD = PACKAGE_ROOT / "dashboard" / "dist"
@@ -142,6 +142,7 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
             "benchmark": runtime.portfolio.benchmark,
             "watchlist": sorted(runtime.watchlist),
             "llm_provider": runtime.settings.effective_llm_provider,
+            "show_amounts": runtime.settings.show_amounts,
         }
 
     @r.get("/portfolio")
@@ -205,7 +206,7 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
 
     @r.get("/rules")
     def rules() -> dict[str, Any]:
-        md = (runtime.config_dir / "rules.md").read_text(encoding="utf-8")
+        md = config_path(runtime.config_dir, "rules.md").read_text(encoding="utf-8")
         return {
             "hash": runtime.rules.hash(),
             "markdown": md,
@@ -214,7 +215,7 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
 
     @r.get("/rules/changelog")
     def changelog() -> dict[str, str]:
-        p = runtime.config_dir / "rules_changelog.md"
+        p = config_path(runtime.config_dir, "rules_changelog.md")
         return {"markdown": p.read_text(encoding="utf-8") if p.exists() else ""}
 
     @r.get("/rules/candidates")
@@ -237,7 +238,7 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
             return {"applied": False, "diff": changes, "note": "demo: live rules are read-only"}
         new = RuleSet(version=runtime.rules.version + 1, rules=cand.rules)
         with write_lock:
-            (runtime.config_dir / "rules.yaml").write_text(
+            local_config_path(runtime.config_dir, "rules.yaml").write_text(
                 f"# Applied from rule candidate {cid}.\n"
                 + yaml.safe_dump(new.model_dump(mode="json"), sort_keys=False),
                 encoding="utf-8",

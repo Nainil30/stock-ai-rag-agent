@@ -16,7 +16,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from stock_agent.config import load_yaml
+from stock_agent.config import config_path, load_yaml
 from stock_agent.data.cache import RawCache
 from stock_agent.data.sources.http import RateLimiter, get
 from stock_agent.knowledge.chunking import Chunk, chunk_words, html_to_text
@@ -33,7 +33,7 @@ _limiter = RateLimiter(per_second=2)
 
 
 def titles(config_dir: Path) -> dict[str, str]:
-    raw = load_yaml(config_dir / "wiki_titles.yaml")
+    raw = load_yaml(config_path(config_dir, "wiki_titles.yaml"))
     return {str(k).upper(): str(v) for k, v in raw["titles"].items()}
 
 

@@ -12,7 +12,7 @@ from rich.console import Console
 from rich.table import Table
 
 from stock_agent import __version__, service
-from stock_agent.config import Profile, Settings
+from stock_agent.config import Profile, Settings, config_path
 from stock_agent.runtime import Runtime, build_runtime
 
 app = typer.Typer(
@@ -75,6 +75,19 @@ def init(
     if config_dir is not None:
         overrides["config_dir"] = config_dir
     settings = settings.model_copy(update=overrides)
+    if settings.profile is not Profile.DEMO:
+        from stock_agent.config import ensure_local_config  # noqa: PLC0415
+
+        cfg = (
+            settings.config_dir
+            if settings.config_dir.exists()
+            else build_runtime(settings).config_dir
+        )
+        created = ensure_local_config(cfg)
+        if created:
+            console.print(
+                f"created your private config in {cfg / 'local'} (gitignored): {', '.join(created)}"
+            )
     rt = build_runtime(settings)
     console.print(f"profile      [bold]{rt.profile.value}[/bold]")
     console.print(f"data_dir     {rt.data_dir.resolve()}")
@@ -121,7 +134,8 @@ def data_sync(
     )
     if universe:
         names = sorted(
-            set(names) | set(load_yaml(rt.config_dir / "universe_backtest.yaml")["tickers"])
+            set(names)
+            | set(load_yaml(config_path(rt.config_dir, "universe_backtest.yaml"))["tickers"])
         )
     srcs = [s.strip() for s in sources.split(",")]
     if "sec" in srcs and not rt.settings.sec_user_agent:
@@ -243,6 +257,27 @@ def run_daily_cmd(
     last = results[-1] if results else {}
     if last.get("status") == "awaiting_approval":
         console.print("[yellow]orders awaiting approval:[/yellow] stock-agent approvals list")
+    _notify(rt, results)
+
+
+def _notify(rt: Runtime, results: list[dict[str, Any]]) -> None:
+    """Telegram summary + pending approvals + weekly report, when configured (best effort)."""
+    if rt.settings.telegram_bot_token is None or not rt.settings.telegram_chat_id:
+        return
+    from stock_agent.notify.commands import pending_text, run_summary  # noqa: PLC0415
+    from stock_agent.notify.telegram import Telegram  # noqa: PLC0415
+
+    try:
+        bot = Telegram(rt.settings)
+        bot.send(run_summary(results))
+        if results and results[-1].get("pending"):
+            bot.send(pending_text(rt))
+        for r in results:
+            for path in r.get("weekly_paths") or []:
+                if str(path).endswith(".md"):
+                    bot.send(Path(path).read_text(encoding="utf-8"))
+    except Exception as exc:
+        console.print(f"[yellow]telegram notification failed:[/yellow] {exc}")
 
 
 # ----------------------------------------------------------------------------- approvals
@@ -297,19 +332,27 @@ def approvals_reject(
 @app.command()
 def status(profile: ProfileOpt = None) -> None:
     """Portfolio snapshot."""
-    snap = service.portfolio_snapshot(_rt(profile))
+    rt = _rt(profile)
+    snap = service.portfolio_snapshot(rt)
+    show = rt.settings.show_amounts
+
+    def m(v: float, signed: bool = False) -> str:
+        if not show:
+            return "•••"
+        return f"{v:+,.2f}" if signed else f"{v:,.2f}"
+
     console.print(
-        f"[bold]{snap['profile']}[/bold] as of {snap['as_of']}  NAV ${snap['nav']:,.2f}  "
-        f"cash ${snap['cash']:,.2f}  T-bills ${snap['tbill']:,.2f}  "
+        f"[bold]{snap['profile']}[/bold] as of {snap['as_of']}  NAV ${m(snap['nav'])}  "
+        f"cash ${m(snap['cash'])}  T-bills ${m(snap['tbill'])}  "
         f"reserve {snap['reserve_pct']:.1%}  tech {snap['tech_pct']:.1%}"
     )
     table = Table("ticker", "qty", "value", "gain", "weight", "sector")
     for p in snap["positions"]:
         table.add_row(
             p["ticker"],
-            f"{p['qty']:.4f}",
-            f"{p['value']:,.2f}",
-            f"{p['gain']:+,.2f}",
+            f"{p['qty']:.4f}" if show else "•••",
+            m(p["value"]),
+            m(p["gain"], signed=True),
             f"{p['weight']:.1%}",
             p["sector"],
         )
@@ -343,7 +386,7 @@ def _lab(rt: Runtime, universe_file: str | None, no_llm: bool, reps: int, worker
     elif rt.profile is Profile.DEMO:
         universe = sorted(rt.watchlist)
     else:
-        universe = list(load_yaml(rt.config_dir / "universe_backtest.yaml")["tickers"])
+        universe = list(load_yaml(config_path(rt.config_dir, "universe_backtest.yaml"))["tickers"])
     return Lab(
         rt.market,
         rt.calendar,
@@ -458,7 +501,7 @@ def backtest_walkforward(ctx: typer.Context, grid: str = "stop_x_dip") -> None:
     _print_json(lab.walkforward(grid))
 
 
-from stock_agent import cli_agents  # noqa: E402,F401  (registers kb/research/rules/copilot/eval/serve)
+from stock_agent import cli_agents, cli_personal  # noqa: E402,F401  (registers sub-commands)
 
 if __name__ == "__main__":  # pragma: no cover
     app()

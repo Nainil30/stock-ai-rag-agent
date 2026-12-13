@@ -38,3 +38,9 @@ dashboard/dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Personal files: never committed (see docs/GETTING_STARTED.md → "Your data stays private")
+config/local/
+my-data/
+*.holdings.csv
+!examples/*.csv

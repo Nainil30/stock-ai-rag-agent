@@ -376,3 +376,63 @@ def weekly_report(
         "data": data,
         "text": m.read_text(encoding="utf-8"),
     }
+
+
+# ----------------------------------------------------------------------------- your portfolio
+def import_holdings(rt: Runtime, path: Any, replace: bool = False) -> dict[str, Any]:
+    """Load your current holdings (CSV) into this profile's paper ledger."""
+    from pathlib import Path  # noqa: PLC0415
+
+    from stock_agent.portfolio.importer import HoldingsImportError, apply_import, read_holdings  # noqa: PLC0415
+
+    st = state(rt)
+    if st.orders and not replace:
+        raise ServiceError("this profile already has orders; use --replace to reset holdings")
+    try:
+        holdings = read_holdings(Path(path), date.today())
+    except HoldingsImportError as exc:
+        raise ServiceError(str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise ServiceError(f"file not found: {path}") from exc
+    out = apply_import(st, holdings, replace)
+    rt.ledger.save_state(st)
+    unknown = [t for t in out["tickers"] if t not in rt.watchlist and t != rt.portfolio.index_fund]
+    if unknown:
+        out["note"] = (
+            f"{unknown} are held but not in your watchlist: the rules manage them "
+            "(stops, trims, dividends) but you can only add to them via intents after "
+            "adding them to config/local/watchlist.yaml"
+        )
+    return out
+
+
+def targets_report(rt: Runtime) -> dict[str, Any]:
+    from stock_agent.portfolio.targets import drift_report, load_targets  # noqa: PLC0415
+
+    t = load_targets(rt.config_dir)
+    if t is None:
+        raise ServiceError(
+            "no targets file: run `stock-agent init` or create config/local/targets.yaml"
+        )
+    snap = portfolio_snapshot(rt)
+    values = {p["ticker"]: p["value"] for p in snap["positions"]}
+    rows = drift_report(values, snap["cash"] + snap["tbill"], t)
+    return {
+        "as_of": snap["as_of"],
+        "nav": snap["nav"],
+        "band": t.band,
+        "rows": [r.model_dump() for r in rows],
+    }
+
+
+def propose_target_intents(rt: Runtime) -> list[dict[str, Any]]:
+    """Turn underweight positions into buy intents (the 20 rules still decide)."""
+    rep = targets_report(rt)
+    out = []
+    for r in rep["rows"]:
+        if r["action"] == "buy" and r["ticker"] != "CASH+T-BILLS" and r["amount"] >= 1:
+            try:
+                out.append(add_intent(rt, r["ticker"], round(r["amount"], 2), "target allocation"))
+            except ServiceError as exc:
+                out.append({"ticker": r["ticker"], "error": str(exc)})
+    return out

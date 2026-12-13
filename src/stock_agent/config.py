@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "anthropic", "fake"] = "ollama"
     ollama_host: str = "http://localhost:11434"
 
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: str | None = None
+    show_amounts: bool = True  # False = privacy mode for demos / screen sharing
+
     api_token: SecretStr | None = None
     llm_max_usd_per_run: float = Field(default=0.50, ge=0)
 
@@ -58,6 +62,8 @@ class Settings(BaseSettings):
         "langfuse_secret_key",
         "api_token",
         "sec_user_agent",
+        "telegram_bot_token",
+        "telegram_chat_id",
         mode="before",
     )
     @classmethod
@@ -83,7 +89,7 @@ class Settings(BaseSettings):
         """Env vars a live profile needs that are not set (demo/backtest need none)."""
         if self.profile in (Profile.DEMO, Profile.BACKTEST):
             return []
-        required: dict[str, object] = {"SEC_USER_AGENT": self.sec_user_agent}
+        required: dict[str, object] = {}  # SEC is optional: free yfinance statements by default
         if self.llm_provider == "anthropic":
             required["ANTHROPIC_API_KEY"] = self.anthropic_api_key
         return [name for name, value in required.items() if value is None]
@@ -157,14 +163,63 @@ def load_yaml(path: Path) -> Any:
 
 
 def load_portfolio(config_dir: Path) -> PortfolioConfig:
-    return PortfolioConfig.model_validate(load_yaml(config_dir / "portfolio.yaml"))
+    return PortfolioConfig.model_validate(load_yaml(config_path(config_dir, "portfolio.yaml")))
 
 
 def load_watchlist(config_dir: Path) -> Watchlist:
-    return Watchlist.model_validate(load_yaml(config_dir / "watchlist.yaml"))
+    return Watchlist.model_validate(load_yaml(config_path(config_dir, "watchlist.yaml")))
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Process-wide settings. Tests construct ``Settings`` directly instead."""
     return Settings()
+
+
+# ----------------------------------------------------------------------------- private overlay
+LOCAL_DIRNAME = "local"
+PERSONAL_FILES = (
+    "portfolio.yaml",
+    "watchlist.yaml",
+    "targets.yaml",
+    "rules.md",
+    "rules.yaml",
+    "rules_changelog.md",
+    "models.yaml",
+)
+
+
+_IGNORE_LOCAL = False
+
+
+def isolate_from_private_config(enabled: bool) -> None:
+    """The demo profile never reads ``config/local/`` (your real watchlist, rules, targets)."""
+    global _IGNORE_LOCAL  # noqa: PLW0603 - process-wide switch set by build_runtime
+    _IGNORE_LOCAL = enabled
+
+
+def config_path(config_dir: Path, name: str) -> Path:
+    """``config/local/<name>`` (gitignored, yours) if it exists, else the committed template."""
+    local = config_dir / LOCAL_DIRNAME / name
+    return local if local.exists() and not _IGNORE_LOCAL else config_dir / name
+
+
+def local_config_path(config_dir: Path, name: str) -> Path:
+    """Where personal edits are written: always the gitignored ``config/local/`` overlay."""
+    d = config_dir / LOCAL_DIRNAME
+    d.mkdir(parents=True, exist_ok=True)
+    return d / name
+
+
+def ensure_local_config(config_dir: Path) -> list[str]:
+    """Copy the committed templates into ``config/local/`` once, so edits never touch git."""
+    import shutil  # noqa: PLC0415
+
+    created = []
+    for name in PERSONAL_FILES:
+        src, dst = config_dir / name, config_dir / LOCAL_DIRNAME / name
+        if src.exists() and not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+            created.append(name)
+    return created

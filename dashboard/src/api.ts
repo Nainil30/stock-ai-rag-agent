@@ -61,6 +61,15 @@ export const useApi = <T,>(key: string, path: string, refetchMs?: number) =>
 
 export const pct = (v: number | null | undefined, d = 1) =>
   v === null || v === undefined || Number.isNaN(v) ? "n/a" : `${(v * 100).toFixed(d)}%`;
+/** Privacy mode (SHOW_AMOUNTS=false on the server): dollar amounts are masked, weights stay. */
+let showAmounts = true;
+export const setShowAmounts = (v: boolean) => {
+  showAmounts = v;
+};
 export const usd = (v: number | null | undefined) =>
-  v === null || v === undefined ? "n/a" : `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  v === null || v === undefined
+    ? "n/a"
+    : showAmounts
+      ? `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+      : "$•••";
 export const cls = (v: number | null | undefined) => (v === null || v === undefined ? "" : v >= 0 ? "up" : "down");

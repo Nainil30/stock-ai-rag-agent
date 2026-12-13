@@ -37,7 +37,9 @@ src/stock_agent/
   copilot/     agent (tools), policy (verdict by code)
   reports/     weekly (JSON + grounding check), narrator
   evals/       suites, run (gate, model comparison)
-  api/ mcp_server.py cli.py cli_agents.py tracing.py
+  notify/      telegram (chat-id allowlist, redaction), commands (/status /pending /approve /reject)
+  portfolio/importer.py targets.py     holdings CSV import, target-allocation drift
+  api/ mcp_server.py cli.py cli_agents.py cli_personal.py tracing.py
 config/ evals/ tests/ dashboard/ docs/
 ```
 
@@ -58,6 +60,7 @@ config/ evals/ tests/ dashboard/ docs/
 - Tests are offline: FakeLLM policies (`llm/fake_policies.py`), hash embedder, fixtures in `tests/fixtures/`. Mark live tests `@pytest.mark.network`.
 - mypy strict on `rules/`, `portfolio/`, `analytics/`. Conventional commits; every phase ends green; non-obvious choices go to `docs/DECISIONS.md`.
 - Never add a code path that could place a real trade; never give an agent a tool that writes orders, rules or the watchlist.
+- Personal files never go in git: read config via `config_path()` (prefers gitignored `config/local/`), write via `local_config_path()`; `scripts/check_private.py` guards it. The demo profile ignores `config/local/`.
 - Write regex-heavy code with the file tool, not shell heredocs (escapes get mangled).
 
 ## How to add a rule

@@ -17,7 +17,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel, ValidationError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
-from stock_agent.config import Settings, load_yaml
+from stock_agent.config import Settings, config_path, load_yaml
 from stock_agent.llm.providers import (
     AnthropicProvider,
     FakeLLM,
@@ -319,7 +319,7 @@ def _parse(text: str, schema: type[T]) -> T:
 
 # ---------------------------------------------------------------------- factory
 def load_models_cfg(config_dir: Path) -> dict[str, Any]:
-    cfg: dict[str, Any] = load_yaml(config_dir / "models.yaml")
+    cfg: dict[str, Any] = load_yaml(config_path(config_dir, "models.yaml"))
     return cfg
 
 

@@ -17,7 +17,9 @@ from stock_agent.config import (
     PortfolioConfig,
     Profile,
     Settings,
+    config_path,
     get_settings,
+    isolate_from_private_config,
     load_portfolio,
     load_watchlist,
     load_yaml,
@@ -74,7 +76,7 @@ class Runtime:
 
     @cached_property
     def rules(self) -> RuleSet:
-        return RuleSet.load(self.config_dir / "rules.yaml")
+        return RuleSet.load(config_path(self.config_dir, "rules.yaml"))
 
     @cached_property
     def fomc(self) -> FomcCalendar:
@@ -90,7 +92,7 @@ class Runtime:
 
     @cached_property
     def regimes(self) -> dict[str, tuple[date, date]]:
-        raw = load_yaml(self.config_dir / "regimes.yaml")["regimes"]
+        raw = load_yaml(config_path(self.config_dir, "regimes.yaml"))["regimes"]
         return {k: (v["start"], v["end"]) for k, v in raw.items()}
 
     @property
@@ -166,4 +168,5 @@ def build_runtime(
     cfg_dir = config_dir or settings.config_dir
     if not cfg_dir.is_absolute():
         cfg_dir = cfg_dir.resolve() if cfg_dir.exists() else PACKAGE_ROOT / "config"
+    isolate_from_private_config(settings.profile is Profile.DEMO)
     return Runtime(settings=settings, config_dir=cfg_dir)

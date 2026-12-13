@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from stock_agent.config import load_yaml
+from stock_agent.config import config_path, load_yaml
 from stock_agent.data.calendars import TradingCalendar
 from stock_agent.data.pit import FundamentalsPIT, fundamentals_as_of
 from stock_agent.data.warehouse import Warehouse
@@ -45,7 +45,7 @@ class SectorMap:
 
     @classmethod
     def load(cls, config_dir: Path) -> SectorMap:
-        raw = load_yaml(config_dir / "sector_map.yaml")
+        raw = load_yaml(config_path(config_dir, "sector_map.yaml"))
         ranges = [(int(r["from"]), int(r["to"]), str(r["sector"])) for r in raw["ranges"]]
         return cls(ranges, str(raw.get("default", "Other")))
 

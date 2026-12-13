@@ -21,7 +21,7 @@ from stock_agent.cli import (
     console,
     rules_app,
 )
-from stock_agent.config import Profile, load_yaml
+from stock_agent.config import Profile, config_path, load_yaml, local_config_path
 
 kb_app = typer.Typer(help="Filing knowledge base (hybrid retrieval).", no_args_is_help=True)
 eval_app = typer.Typer(
@@ -58,7 +58,8 @@ def kb_ingest(
     names = [t.strip().upper() for t in tickers.split(",")] if tickers else sorted(rt.watchlist)
     if universe:
         names = sorted(
-            set(names) | set(load_yaml(rt.config_dir / "universe_backtest.yaml")["tickers"])
+            set(names)
+            | set(load_yaml(config_path(rt.config_dir, "universe_backtest.yaml"))["tickers"])
         )
     emb = (
         FastEmbedder(cache_dir=rt.data_dir / "models")
@@ -158,7 +159,7 @@ def rules_compile(
     from stock_agent.rules.compiler import apply, compile_rules, diff  # noqa: PLC0415
 
     rt = _rt(profile)
-    md = (rt.config_dir / "rules.md").read_text(encoding="utf-8")
+    md = config_path(rt.config_dir, "rules.md").read_text(encoding="utf-8")
     res = compile_rules(md, rt.rules, llm_for(rt))
     for w in res.warnings:
         console.print(f"[yellow]warning[/yellow] {w}")
@@ -170,7 +171,10 @@ def rules_compile(
         _fail("answer the clarifications in rules.md, then compile again")
     if changes and (yes or typer.confirm("Write rules.yaml?")):
         apply(
-            rt.rules, res.rules, rt.config_dir / "rules.yaml", rt.config_dir / "rules_changelog.md"
+            rt.rules,
+            res.rules,
+            local_config_path(rt.config_dir, "rules.yaml"),
+            local_config_path(rt.config_dir, "rules_changelog.md"),
         )
         console.print("[green]rules.yaml updated[/green]")
 
@@ -212,12 +216,12 @@ def rules_apply(
     if not (yes or typer.confirm("Apply these changes to rules.yaml?")):
         raise typer.Exit(code=1)
     new = RuleSet(version=rt.rules.version + 1, rules=cand.rules)
-    (rt.config_dir / "rules.yaml").write_text(
+    local_config_path(rt.config_dir, "rules.yaml").write_text(
         f"# Applied from rule candidate {candidate_id}.\n"
         + yaml.safe_dump(new.model_dump(mode="json"), sort_keys=False),
         encoding="utf-8",
     )
-    with (rt.config_dir / "rules_changelog.md").open("a", encoding="utf-8") as fh:
+    with local_config_path(rt.config_dir, "rules_changelog.md").open("a", encoding="utf-8") as fh:
         fh.write(f"| {date.today()} | candidate {candidate_id}: {'; '.join(changes)} | owner |\n")
     rt.ledger.update_candidate(candidate_id, status="applied")
     console.print("[green]applied[/green]")

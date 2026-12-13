@@ -53,9 +53,6 @@ def test_blank_env_values_are_none(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_live_profile_reports_missing_env() -> None:
-    assert Settings().missing_for_live() == ["SEC_USER_AGENT"]
-    assert Settings(llm_provider="anthropic").missing_for_live() == [
-        "SEC_USER_AGENT",
-        "ANTHROPIC_API_KEY",
-    ]
+    assert Settings().missing_for_live() == []  # SEC is optional
+    assert Settings(llm_provider="anthropic").missing_for_live() == ["ANTHROPIC_API_KEY"]
     assert Settings(stock_agent_profile=Profile.DEMO).missing_for_live() == []

@@ -13,6 +13,10 @@ Everything runs on your machine for **$0, with no accounts, API keys or access r
 - **LLMs:** local [Ollama](https://ollama.com) models, plus a deterministic FakeLLM for offline runs.
 - **Tooling:** open-source search, tracing and dashboard.
 
+> **New here? Start with [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).** It walks from a fresh clone, through the demo,
+> to importing *your own* holdings, setting targets, adding a Telegram bot and running it daily.
+> Your portfolio stays in gitignored files on your machine, and a privacy check blocks committing it.
+
 Case study: [docs/CASE_STUDY.md](docs/CASE_STUDY.md) · Full spec: [docs/SPEC.md](docs/SPEC.md) · Design decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · ADRs: [docs/adr/](docs/adr/)
 
 ---
@@ -46,6 +50,12 @@ Case study: [docs/CASE_STUDY.md](docs/CASE_STUDY.md) · Full spec: [docs/SPEC.md
 | **Run a full study** | `stock-agent backtest --full` | You get 10 years vs a baseline, ablation of every rule, sensitivity heatmaps, walk-forward, after-tax, regimes and a Fama-French regression. |
 | **See it all in a terminal-style UI** | `stock-agent demo` → http://127.0.0.1:8000 | A 10-page dashboard running on built-in fixtures: no keys and no network. |
 | **Query it from Claude Desktop** | `stock-agent serve mcp` | A read-only MCP server exposes the portfolio, rule log, memos and backtests. It has no tools that write. |
+| **Start from your real holdings** | `stock-agent portfolio import my-data/holdings.csv` | Loads your lots and cash from a CSV (template in [`examples/`](examples/holdings.example.csv)). It validates every row and writes only to your gitignored ledger. |
+| **Track a target allocation** | `stock-agent targets [--propose]` | Shows drift from your targets (e.g. VOO 60%) outside a tolerance band; `--propose` turns underweights into intents that still go through every rule. |
+| **Get it on your phone** | `stock-agent telegram test / listen` | A free Telegram bot sends the daily summary and pending orders, and answers `/status /pending /approve /reject` **from your chat only**. |
+| **Estimate taxes, export records** | `stock-agent taxes` · `stock-agent portfolio export` | Realized short/long-term gains, dividends, loss carry-forward by year; CSV export of lots, orders and NAV. |
+| **Demo or screen-share safely** | `stock-agent demo` · `SHOW_AMOUNTS=false` | The demo never reads your private config. Privacy mode masks every dollar amount in the CLI, dashboard and Telegram. |
+| **Check your setup** | `stock-agent doctor` · `stock-agent privacy check` | Says exactly what's missing, and fails if any personal file (ledger, `.env`, `config/local`, holdings) is tracked by git. |
 | **Measure the AI** | `stock-agent eval run [--live]` | Six eval suites: compiler accuracy, injection red team, citation faithfulness, retrieval, grounded narration and agent trajectories. CI fails on regressions. |
 
 ### A research memo (real output)
@@ -310,6 +320,8 @@ Neither is needed, and both use the same code paths:
 
 ## Quickstart
 
+Step-by-step version for a fresh clone (demo, your own holdings, targets, Telegram, scheduling): **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
+
 ```bash
 uv sync
 uv run stock-agent demo            # offline: fixtures (2018-2025) + FakeLLM → http://127.0.0.1:8000
@@ -319,7 +331,8 @@ Live, with a free local model:
 
 ```bash
 ollama pull qwen3:8b               # https://ollama.com
-uv run stock-agent init
+uv run stock-agent init            # copies templates into config/local/ (gitignored, yours)
+uv run stock-agent portfolio import my-data/holdings.csv   # optional: start from what you own
 uv run stock-agent data sync       # prices, fundamentals, rates, factors (free sources)
 uv run stock-agent kb ingest       # point-in-time Wikipedia corpus
 uv run stock-agent intent add MSFT 500 --note "cloud + software"

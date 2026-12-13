@@ -45,7 +45,9 @@ jobs:
       - name: rule compiler reproduces rules.yaml
         run: |
           uv run stock-agent rules compile --yes
-          git diff --exit-code config/rules.yaml
+          test ! -e config/local/rules.yaml   # nothing to write = compiler reproduced rules.yaml
+      - name: privacy check (no ledger, .env, config/local or holdings files tracked)
+        run: python scripts/check_private.py
 
   dashboard:
     runs-on: ubuntu-latest
