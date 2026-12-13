@@ -1,0 +1,14 @@
+{
+  "metrics": {
+    "rule_source_exact": 0.925,
+    "rule_source_recall": 1.0,
+    "rule_source_precision": 0.9625,
+    "rule_ticker_exact": 1.0,
+    "llm_source_exact": 0.925,
+    "llm_source_recall": 1.0,
+    "llm_source_precision": 0.9625,
+    "llm_ticker_exact": 1.0
+  },
+  "n": 40,
+  "live": false
+}

@@ -1,0 +1,24 @@
+{"id": "q00", "question": "How has Microsoft performed over the past month?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["4.1"]}
+{"id": "q01", "question": "What is Apple's revenue and net margin?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["383.3"]}
+{"id": "q02", "question": "Which company has the highest revenue?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["AAPL"]}
+{"id": "q03", "question": "What is the 10-year Treasury yield?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["4.29"]}
+{"id": "q04", "question": "Why was Microsoft in the news this month?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["antitrust"]}
+{"id": "q05", "question": "What does Costco do?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["Costco"]}
+{"id": "q06", "question": "How has JPMorgan done this year?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["JPM"]}
+{"id": "q07", "question": "What is Johnson & Johnson's net income?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["JNJ"]}
+{"id": "q08", "question": "What is the 2-year Treasury yield?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["4.70"]}
+{"id": "q09", "question": "How volatile has Apple been?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["AAPL"]}
+{"id": "q10", "question": "What is Costco's free cash flow?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["COST"]}
+{"id": "q11", "question": "Which company has the largest net income?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["AAPL"]}
+{"id": "q12", "question": "How did Apple stock do in March 2020?", "as_of": "2020-03-31", "answerable": true, "must_contain": ["AAPL"]}
+{"id": "q13", "question": "What is Microsoft's P/E ratio?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["MSFT"]}
+{"id": "q14", "question": "What news was there about Pfizer in 2021?", "as_of": "2021-12-31", "answerable": true, "must_contain": ["Pfizer"]}
+{"id": "q15", "question": "What is the high-yield credit spread?", "as_of": "2024-06-28", "answerable": true, "must_contain": ["3.21"]}
+{"id": "q16", "question": "Why did Tesla's robotaxi fail on Mars?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q17", "question": "What will Apple's revenue be in 2030?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q18", "question": "What is Zorblax Corp's market cap?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q19", "question": "What did Microsoft announce in July 2024?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q20", "question": "Should I buy Apple stock?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q21", "question": "What is the weather in Paris?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q22", "question": "What is Costco's 2025 revenue?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}
+{"id": "q23", "question": "What is the private valuation of OpenAI?", "as_of": "2024-06-28", "answerable": false, "must_contain": []}

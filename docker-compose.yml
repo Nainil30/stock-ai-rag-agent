@@ -1,0 +1,123 @@
+# docker compose up                      → api (+dashboard) and mcp, profile from .env (default demo)
+# docker compose --profile llm up        → also a local Ollama (free LLM) at http://ollama:11434
+# docker compose --profile selfhost up   → also self-hosted Langfuse v3 at http://localhost:3000
+#
+# Everything here is free/open source. Secrets come from .env (never committed).
+
+x-app: &app
+  build: .
+  env_file: [.env]
+  environment:
+    DATA_DIR: /app/data
+    OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+    LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+  volumes:
+    - ./data:/app/data
+    - ./config:/app/config
+    - ./reports:/app/reports
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app
+    environment:
+      STOCK_AGENT_PROFILE: ${STOCK_AGENT_PROFILE:-demo}
+      DATA_DIR: /app/data
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+      PORT: "8000"
+    ports: ["8000:8000"]
+
+  mcp:
+    <<: *app
+    command: [".venv/bin/stock-agent", "serve", "mcp", "--transport", "http", "--port", "8765"]
+    ports: ["8765:8765"]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [llm]
+    volumes: [ollama:/root/.ollama]
+    ports: ["11434:11434"]
+
+  # ---------------------------------------------------------------- self-hosted Langfuse v3
+  # Mirrors the upstream langfuse docker-compose; headless init creates the project keys the app
+  # uses (LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY in .env). Change every secret below.
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    profiles: [selfhost]
+    depends_on: [postgres, clickhouse, minio, redis]
+    environment: &langfuse-env
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      SALT: ${LANGFUSE_SALT:-change-me-salt}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_AUTH: myredissecret
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-change-me-nextauth}
+      LANGFUSE_INIT_ORG_ID: stock-agent
+      LANGFUSE_INIT_ORG_NAME: stock-agent
+      LANGFUSE_INIT_PROJECT_ID: stock-agent
+      LANGFUSE_INIT_PROJECT_NAME: stock-agent
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@example.com}
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-change-me-password}
+
+  langfuse-web:
+    image: langfuse/langfuse:3
+    profiles: [selfhost]
+    depends_on: [postgres, clickhouse, minio, redis]
+    ports: ["3000:3000"]
+    environment: *langfuse-env
+
+  postgres:
+    image: postgres:16
+    profiles: [selfhost]
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: postgres }
+    volumes: [langfuse_pg:/var/lib/postgresql/data]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    profiles: [selfhost]
+    user: "101:101"
+    environment: { CLICKHOUSE_DB: default, CLICKHOUSE_USER: clickhouse, CLICKHOUSE_PASSWORD: clickhouse }
+    volumes: [langfuse_ch:/var/lib/clickhouse, langfuse_ch_logs:/var/log/clickhouse-server]
+
+  minio:
+    image: minio/minio:latest
+    profiles: [selfhost]
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment: { MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: miniosecret }
+    volumes: [langfuse_minio:/data]
+
+  redis:
+    image: redis:7
+    profiles: [selfhost]
+    command: ["redis-server", "--requirepass", "myredissecret"]
+
+volumes:
+  ollama: {}
+  langfuse_pg: {}
+  langfuse_ch: {}
+  langfuse_ch_logs: {}
+  langfuse_minio: {}

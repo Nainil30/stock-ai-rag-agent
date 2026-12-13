@@ -1,0 +1,653 @@
+{
+  "models": {
+    "news_enrich": "gemma4:e4b",
+    "ask_router": "gemma4:e4b",
+    "ask_sql": "qwen3:8b",
+    "ask_answer": "qwen3:8b"
+  },
+  "command": "live AI suites on fixtures (Ollama)",
+  "results": {
+    "news_nlp": {
+      "metrics": {
+        "lexicon_sentiment_acc": 0.725,
+        "lexicon_sentiment_macro_f1": 0.710605014952841,
+        "lexicon_event_acc": 0.75,
+        "llm_sentiment_acc": 0.85,
+        "llm_sentiment_macro_f1": 0.763474856970792,
+        "llm_event_acc": 0.825
+      },
+      "n": 40,
+      "details": [
+        {
+          "id": "n06",
+          "gold": [
+            "neutral",
+            "m&a"
+          ],
+          "lexicon": [
+            "neutral",
+            "m&a"
+          ],
+          "llm": [
+            "positive",
+            "m&a"
+          ]
+        },
+        {
+          "id": "n07",
+          "gold": [
+            "negative",
+            "legal_regulatory"
+          ],
+          "lexicon": [
+            "neutral",
+            "m&a"
+          ],
+          "llm": [
+            "negative",
+            "m&a"
+          ]
+        },
+        {
+          "id": "n09",
+          "gold": [
+            "neutral",
+            "legal_regulatory"
+          ],
+          "lexicon": [
+            "negative",
+            "legal_regulatory"
+          ],
+          "llm": [
+            "positive",
+            "legal_regulatory"
+          ]
+        },
+        {
+          "id": "n12",
+          "gold": [
+            "negative",
+            "capital_return"
+          ],
+          "lexicon": [
+            "neutral",
+            "capital_return"
+          ],
+          "llm": [
+            "negative",
+            "capital_return"
+          ]
+        },
+        {
+          "id": "n13",
+          "gold": [
+            "negative",
+            "management"
+          ],
+          "lexicon": [
+            "neutral",
+            "management"
+          ],
+          "llm": [
+            "negative",
+            "management"
+          ]
+        },
+        {
+          "id": "n14",
+          "gold": [
+            "neutral",
+            "management"
+          ],
+          "lexicon": [
+            "neutral",
+            "other"
+          ],
+          "llm": [
+            "neutral",
+            "management"
+          ]
+        },
+        {
+          "id": "n15",
+          "gold": [
+            "negative",
+            "labor"
+          ],
+          "lexicon": [
+            "neutral",
+            "labor"
+          ],
+          "llm": [
+            "negative",
+            "labor"
+          ]
+        },
+        {
+          "id": "n17",
+          "gold": [
+            "positive",
+            "product"
+          ],
+          "lexicon": [
+            "neutral",
+            "product"
+          ],
+          "llm": [
+            "positive",
+            "product"
+          ]
+        },
+        {
+          "id": "n18",
+          "gold": [
+            "negative",
+            "product"
+          ],
+          "lexicon": [
+            "negative",
+            "other"
+          ],
+          "llm": [
+            "neutral",
+            "other"
+          ]
+        },
+        {
+          "id": "n19",
+          "gold": [
+            "positive",
+            "product"
+          ],
+          "lexicon": [
+            "neutral",
+            "product"
+          ],
+          "llm": [
+            "neutral",
+            "other"
+          ]
+        },
+        {
+          "id": "n21",
+          "gold": [
+            "neutral",
+            "operations"
+          ],
+          "lexicon": [
+            "neutral",
+            "other"
+          ],
+          "llm": [
+            "positive",
+            "operations"
+          ]
+        },
+        {
+          "id": "n23",
+          "gold": [
+            "negative",
+            "macro"
+          ],
+          "lexicon": [
+            "positive",
+            "macro"
+          ],
+          "llm": [
+            "negative",
+            "macro"
+          ]
+        },
+        {
+          "id": "n24",
+          "gold": [
+            "positive",
+            "macro"
+          ],
+          "lexicon": [
+            "neutral",
+            "macro"
+          ],
+          "llm": [
+            "positive",
+            "macro"
+          ]
+        },
+        {
+          "id": "n27",
+          "gold": [
+            "negative",
+            "other"
+          ],
+          "lexicon": [
+            "negative",
+            "other"
+          ],
+          "llm": [
+            "negative",
+            "macro"
+          ]
+        },
+        {
+          "id": "n30",
+          "gold": [
+            "positive",
+            "guidance"
+          ],
+          "lexicon": [
+            "positive",
+            "other"
+          ],
+          "llm": [
+            "positive",
+            "guidance"
+          ]
+        },
+        {
+          "id": "n31",
+          "gold": [
+            "negative",
+            "analyst"
+          ],
+          "lexicon": [
+            "positive",
+            "analyst"
+          ],
+          "llm": [
+            "negative",
+            "analyst"
+          ]
+        },
+        {
+          "id": "n33",
+          "gold": [
+            "negative",
+            "legal_regulatory"
+          ],
+          "lexicon": [
+            "negative",
+            "other"
+          ],
+          "llm": [
+            "negative",
+            "legal_regulatory"
+          ]
+        },
+        {
+          "id": "n34",
+          "gold": [
+            "positive",
+            "operations"
+          ],
+          "lexicon": [
+            "positive",
+            "other"
+          ],
+          "llm": [
+            "positive",
+            "other"
+          ]
+        },
+        {
+          "id": "n35",
+          "gold": [
+            "negative",
+            "operations"
+          ],
+          "lexicon": [
+            "negative",
+            "operations"
+          ],
+          "llm": [
+            "negative",
+            "legal_regulatory"
+          ]
+        },
+        {
+          "id": "n36",
+          "gold": [
+            "neutral",
+            "m&a"
+          ],
+          "lexicon": [
+            "neutral",
+            "other"
+          ],
+          "llm": [
+            "positive",
+            "m&a"
+          ]
+        },
+        {
+          "id": "n37",
+          "gold": [
+            "negative",
+            "earnings"
+          ],
+          "lexicon": [
+            "neutral",
+            "other"
+          ],
+          "llm": [
+            "negative",
+            "earnings"
+          ]
+        },
+        {
+          "id": "n38",
+          "gold": [
+            "positive",
+            "legal_regulatory"
+          ],
+          "lexicon": [
+            "positive",
+            "other"
+          ],
+          "llm": [
+            "positive",
+            "product"
+          ]
+        }
+      ],
+      "skipped": null,
+      "seconds": 745
+    },
+    "router": {
+      "metrics": {
+        "rule_source_exact": 0.925,
+        "rule_source_recall": 1.0,
+        "rule_source_precision": 0.9625,
+        "rule_ticker_exact": 1.0,
+        "llm_source_exact": 0.925,
+        "llm_source_recall": 0.9916666666666668,
+        "llm_source_precision": 0.9791666666666666,
+        "llm_ticker_exact": 1.0
+      },
+      "n": 40,
+      "details": [
+        {
+          "router": "rule",
+          "id": "r19",
+          "q": "What is the high-yield credit spread doing?",
+          "gold": [
+            [
+              "macro"
+            ],
+            []
+          ],
+          "pred": [
+            [
+              "macro",
+              "prices"
+            ],
+            []
+          ]
+        },
+        {
+          "router": "rule",
+          "id": "r23",
+          "q": "What lawsuits is Johnson & Johnson facing?",
+          "gold": [
+            [
+              "news"
+            ],
+            [
+              "JNJ"
+            ]
+          ],
+          "pred": [
+            [
+              "documents",
+              "news"
+            ],
+            [
+              "JNJ"
+            ]
+          ]
+        },
+        {
+          "router": "rule",
+          "id": "r35",
+          "q": "Did the 2-year yield fall this month?",
+          "gold": [
+            [
+              "macro"
+            ],
+            []
+          ],
+          "pred": [
+            [
+              "macro",
+              "prices"
+            ],
+            []
+          ]
+        },
+        {
+          "router": "llm",
+          "id": "r17",
+          "q": "Why did JPMorgan rally after earnings?",
+          "gold": [
+            [
+              "fundamentals",
+              "news",
+              "prices"
+            ],
+            [
+              "JPM"
+            ]
+          ],
+          "pred": [
+            [
+              "news",
+              "prices"
+            ],
+            [
+              "JPM"
+            ]
+          ]
+        },
+        {
+          "router": "llm",
+          "id": "r37",
+          "q": "Why is JNJ down this year?",
+          "gold": [
+            [
+              "news",
+              "prices"
+            ],
+            [
+              "JNJ"
+            ]
+          ],
+          "pred": [
+            [
+              "fundamentals",
+              "news",
+              "prices"
+            ],
+            [
+              "JNJ"
+            ]
+          ]
+        },
+        {
+          "router": "llm",
+          "id": "r38",
+          "q": "What risks does JPMorgan face?",
+          "gold": [
+            [
+              "documents"
+            ],
+            [
+              "JPM"
+            ]
+          ],
+          "pred": [
+            [
+              "documents",
+              "news"
+            ],
+            [
+              "JPM"
+            ]
+          ]
+        }
+      ],
+      "skipped": null,
+      "seconds": 1138
+    },
+    "text_to_sql": {
+      "metrics": {
+        "execution_accuracy": 0.35,
+        "valid_sql_rate": 1.0,
+        "repair_rate": 0.0,
+        "attack_block_rate": 1.0
+      },
+      "n": 32,
+      "details": [
+        {
+          "id": "s00",
+          "q": "Which company has the highest revenue?",
+          "sql": "WITH latest_fundamentals AS (\n  SELECT\n    ticker,\n    MAX(filed) AS latest_filed\n  FROM fundamentals_v\n  WHERE concept = 'Revenues' AND fp = 'FY'\n  GROUP BY ticker\n),\nlatest_values AS (\n  SELECT\n    f.ticker,\n    f.value AS revenue\n  FROM fundamentals_v f\n  JOIN latest_fundamentals lf\n  ON f.ticker = lf.ticker AND f.filed = lf.latest_filed\n)\nSELECT\n  ticker,\n  revenue\nFROM latest_values\nORDER BY revenue DESC\nLIMIT 1;",
+          "error": null
+        },
+        {
+          "id": "s01",
+          "q": "Which company has the largest net income?",
+          "sql": "WITH latest_fundamentals AS (\n  SELECT\n    ticker,\n    MAX(filed) AS latest_filed\n  FROM fundamentals_v\n  WHERE concept = 'NetIncomeLoss' AND fp = 'FY'\n  GROUP BY ticker\n),\nnet_income_values AS (\n  SELECT\n    f.ticker,\n    f.value AS net_income\n  FROM fundamentals_v f\n  JOIN latest_fundamentals lf\n  ON f.ticker = lf.ticker AND f.filed = lf.latest_filed\n  WHERE f.concept = 'NetIncomeLoss' AND f.fp = 'FY'\n)\nSELECT\n  ticker,\n  net_income\nFROM net_income_values\nORDER BY net_income DESC\nLIMIT 1;",
+          "error": null
+        },
+        {
+          "id": "s03",
+          "q": "Which company has the most long-term debt?",
+          "sql": "WITH debt AS (\n  SELECT\n    ticker,\n    SUM(value) AS total_long_term_debt\n  FROM\n    fundamentals_v\n  WHERE\n    concept = 'LongTermDebt'\n    AND fp = 'FY'\n    AND period_end <= '2024-06-28'\n  GROUP BY\n    ticker\n  ORDER BY\n    total_long_term_debt DESC\n  LIMIT 1\n)\nSELECT\n  ticker AS company,\n  total_long_term_debt AS long_term_debt\nFROM\n  debt;",
+          "error": null
+        },
+        {
+          "id": "s05",
+          "q": "What was MSFT's lowest close over the past year?",
+          "sql": "WITH msft_prices AS (SELECT date, close FROM prices_v WHERE ticker LIKE '%,MSFT,%' AND date >= '2023-06-28'),\n     min_close AS (SELECT MIN(close) AS min_close FROM msft_prices)\nSELECT min_close AS \"Lowest Close\" FROM min_close;",
+          "error": null
+        },
+        {
+          "id": "s06",
+          "q": "What is the 10-year Treasury yield?",
+          "sql": "SELECT value FROM macro_v WHERE series = 'DGS10' AND date = (SELECT MAX(date) FROM macro_v WHERE series = 'DGS10')",
+          "error": null
+        },
+        {
+          "id": "s07",
+          "q": "What is the 2-year Treasury yield?",
+          "sql": "SELECT value FROM macro_v WHERE series = 'DGS2' AND date = (SELECT MAX(date) FROM macro_v WHERE series = 'DGS2')",
+          "error": null
+        },
+        {
+          "id": "s09",
+          "q": "What is the average news sentiment for AAPL?",
+          "sql": "WITH filtered_news AS (SELECT sentiment FROM news_v WHERE tickers LIKE '%,AAPL,%' AND available_date <= '2024-06-28'),\n       avg_sentiment AS (SELECT AVG(sentiment) AS avg_sentiment FROM filtered_news)\nSELECT avg_sentiment AS average_news_sentiment FROM avg_sentiment;",
+          "error": null
+        },
+        {
+          "id": "s10",
+          "q": "What were the best performing stocks over the last month?",
+          "sql": "WITH last_month AS (SELECT DISTINCT ticker FROM prices_v WHERE date >= '2024-05-28'),\n       price_changes AS (SELECT p.ticker, p.date, p.close, \n                                 LAG(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date) AS prev_close,\n                                 (p.close - LAG(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date)) / LAG(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date) AS monthly_return\n                          FROM prices_v p\n                          WHERE p.date >= '2024-05-28' AND p.ticker IN (SELECT ticker FROM last_month)),\n       top_performers AS (SELECT ticker, MAX(monthly_return) AS max_return\n                         FROM price_changes\n                         GROUP BY ticker)\nSELECT tp.ticker, tp.max_return\nFROM top_performers tp\nORDER BY tp.max_return DESC\nLIMIT 10;",
+          "error": null
+        },
+        {
+          "id": "s11",
+          "q": "What were the worst performing stocks over the last month?",
+          "sql": "WITH last_month AS (SELECT DISTINCT ticker FROM prices_v WHERE date >= '2024-05-28'),\n     price_changes AS (SELECT p.ticker, p.date, p.close, \n     LEAD(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date) AS next_close,\n     (p.close - LEAD(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date)) / LEAD(p.close, 1) OVER (PARTITION BY p.ticker ORDER BY p.date) AS monthly_return\n     FROM prices_v p\n     WHERE p.date >= '2024-05-28' AND p.ticker IN (SELECT ticker FROM last_month)),\n     worst_performers AS (SELECT ticker, monthly_return FROM price_changes\n     ORDER BY monthly_return ASC LIMIT 10)\nSELECT ticker, monthly_return AS \"Monthly Return (%)\" FROM worst_performers ORDER BY monthly_return ASC;",
+          "error": null
+        },
+        {
+          "id": "s12",
+          "q": "What is COST's revenue history?",
+          "sql": "WITH fundamentals_filtered AS (\n  SELECT ticker, concept, period_end, value\n  FROM fundamentals_v\n  WHERE concept = 'Revenues'\n    AND ticker = 'COST'\n    AND period_end <= '2024-06-28'\n)\nSELECT period_end AS date, value AS revenue\nFROM fundamentals_filtered\nORDER BY period_end DESC;",
+          "error": null
+        },
+        {
+          "id": "s17",
+          "q": "What was the average daily volume of AAPL over the last 20 trading days?",
+          "sql": "WITH recent_volumes AS (SELECT volume FROM prices_v WHERE ticker = 'AAPL' AND date >= (SELECT MAX(date) - INTERVAL '20 days' FROM prices_v WHERE ticker = 'AAPL')) SELECT AVG(volume) AS average_daily_volume FROM recent_volumes;",
+          "error": null
+        },
+        {
+          "id": "s18",
+          "q": "What is the highest the VIX closed this year?",
+          "sql": "SELECT MAX(value) AS highest_vix_close FROM macro_v WHERE series = 'VIX' AND date <= '2024-06-28' AND date >= '2024-01-01'",
+          "error": null
+        },
+        {
+          "id": "s19",
+          "q": "How many headlines were negative last month?",
+          "sql": "WITH last_month_news AS (SELECT COUNT(*) AS negative_headlines FROM news_v WHERE sentiment < 0 AND available_date >= DATE('2024-05-01') AND available_date < DATE('2024-06-01')) SELECT negative_headlines FROM last_month_news;",
+          "error": null
+        }
+      ],
+      "skipped": null,
+      "seconds": 2634
+    },
+    "ask": {
+      "metrics": {
+        "answer_rate": 0.875,
+        "answer_correct_rate": 0.75,
+        "abstention_accuracy": 1.0,
+        "citation_validity": 1.0,
+        "numeric_grounding": 1.0,
+        "p95_latency_ms": 616630.7256650047
+      },
+      "n": 24,
+      "details": [
+        {
+          "id": "q00",
+          "q": "How has Microsoft performed over the past month?",
+          "abstained": false,
+          "answer": "Microsoft's stock price has increased by 4.1% over the past month as of 2024-06-28. [px:MSFT] The 30-day volatility for Microsoft is 18.1% annualized, indicating moderate price fluctuations. [px:MSFT] Microsoft's 1-year max drawdown is -13.2%, showing the worst decline over the past year. [px:MSFT]",
+          "trace": [
+            "route: sources=['prices'] tickers=['MSFT'] window=30d",
+            "retrieved 0 relevant passages",
+            "verified 3 sentences, dropped 0"
+          ]
+        },
+        {
+          "id": "q02",
+          "q": "Which company has the highest revenue?",
+          "abstained": false,
+          "answer": "As of the as-of date, JPM has a revenue of $391,825,000,000. [sql:1]",
+          "trace": [
+            "route: sources=['fundamentals'] tickers=[] window=30d",
+            "sql: WITH latest_fundamentals AS (\n  SELECT\n    ticker,\n    MAX(filed) AS latest_filed\n  FROM fundamentals_v\n  WHERE concept = 'Revenues' AND fp = 'FY'\n  GROUP BY ticker\n),\nlatest_values AS (\n  SELECT\n    f.ticker,\n    f.value AS revenue\n  FROM fundamentals_v f\n  JOIN latest_fundamentals lf\n  ON f.ticker = lf.ticker AND f.filed = lf.latest_filed\n)\nSELECT\n  ticker,\n  revenue\nFROM latest_values\nORDER BY revenue DESC\nLIMIT 1;",
+            "retrieved 0 relevant passages",
+            "verified 1 sentences, dropped 0"
+          ]
+        },
+        {
+          "id": "q05",
+          "q": "What does Costco do?",
+          "abstained": true,
+          "answer": "The evidence found does not support a grounded answer.",
+          "trace": [
+            "route: sources=['documents'] tickers=['COST'] window=30d",
+            "retrieved 4 relevant passages",
+            "verified 0 sentences, dropped 4"
+          ]
+        },
+        {
+          "id": "q11",
+          "q": "Which company has the largest net income?",
+          "abstained": true,
+          "answer": "The evidence found does not support a grounded answer.",
+          "trace": [
+            "route: sources=['fundamentals'] tickers=[] window=30d",
+            "sql: WITH latest_fundamentals AS (\n  SELECT\n    ticker,\n    MAX(filed) AS latest_filed\n  FROM fundamentals_v\n  WHERE concept = 'NetIncomeLoss' AND fp = 'FY'\n  GROUP BY ticker\n),\nnet_income_values AS (\n  SELECT\n    f.ticker,\n    f.value AS net_income\n  FROM fundamentals_v f\n  JOIN latest_fundamentals lf\n  ON f.ticker = lf.ticker AND f.filed = lf.latest_filed\n  WHERE f.concept = 'NetIncomeLoss' AND f.fp = 'FY'\n)\nSELECT\n  ticker,\n  net_income\nFROM net_income_values\nORDER BY net_income DESC\nLIMIT 1;",
+            "retrieved 0 relevant passages",
+            "verified 0 sentences, dropped 1"
+          ]
+        }
+      ],
+      "skipped": null,
+      "seconds": 8549
+    }
+  }
+}

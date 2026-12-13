@@ -1,0 +1,40 @@
+{"id": "n00", "title": "Acme beats quarterly earnings estimates as cloud revenue jumps 20%", "sentiment": "positive", "event": "earnings"}
+{"id": "n01", "title": "Acme misses revenue expectations, shares slide after hours", "sentiment": "negative", "event": "earnings"}
+{"id": "n02", "title": "Acme raises full-year guidance on strong demand", "sentiment": "positive", "event": "guidance"}
+{"id": "n03", "title": "Acme cuts its annual outlook, citing weaker orders", "sentiment": "negative", "event": "guidance"}
+{"id": "n04", "title": "Analyst upgrades Acme to buy, lifts price target", "sentiment": "positive", "event": "analyst"}
+{"id": "n05", "title": "Acme downgraded to underperform by major bank", "sentiment": "negative", "event": "analyst"}
+{"id": "n06", "title": "Acme agrees to acquire rival Beta Corp for $4 billion", "sentiment": "neutral", "event": "m&a"}
+{"id": "n07", "title": "Acme's $10 billion merger blocked by regulators", "sentiment": "negative", "event": "legal_regulatory"}
+{"id": "n08", "title": "Regulators open antitrust investigation into Acme", "sentiment": "negative", "event": "legal_regulatory"}
+{"id": "n09", "title": "Acme settles patent lawsuit with smaller rival", "sentiment": "neutral", "event": "legal_regulatory"}
+{"id": "n10", "title": "Acme fined $500 million by European Commission", "sentiment": "negative", "event": "legal_regulatory"}
+{"id": "n11", "title": "Acme announces $20 billion share buyback and raises dividend", "sentiment": "positive", "event": "capital_return"}
+{"id": "n12", "title": "Acme suspends its dividend to preserve cash", "sentiment": "negative", "event": "capital_return"}
+{"id": "n13", "title": "Acme CEO steps down unexpectedly", "sentiment": "negative", "event": "management"}
+{"id": "n14", "title": "Acme names new chief financial officer", "sentiment": "neutral", "event": "management"}
+{"id": "n15", "title": "Acme to lay off 10,000 workers in restructuring", "sentiment": "negative", "event": "labor"}
+{"id": "n16", "title": "Acme workers vote to strike at three plants", "sentiment": "negative", "event": "labor"}
+{"id": "n17", "title": "Acme launches new AI chip to compete with market leader", "sentiment": "positive", "event": "product"}
+{"id": "n18", "title": "Acme recalls 2 million vehicles over brake defect", "sentiment": "negative", "event": "product"}
+{"id": "n19", "title": "Acme unveils redesigned flagship phone", "sentiment": "positive", "event": "product"}
+{"id": "n20", "title": "Fire halts production at Acme's largest factory", "sentiment": "negative", "event": "operations"}
+{"id": "n21", "title": "Acme opens new distribution center in Texas", "sentiment": "neutral", "event": "operations"}
+{"id": "n22", "title": "Federal Reserve holds interest rates steady", "sentiment": "neutral", "event": "macro"}
+{"id": "n23", "title": "Federal Reserve raises interest rates by 75 basis points to fight inflation", "sentiment": "negative", "event": "macro"}
+{"id": "n24", "title": "Inflation cools more than expected in May", "sentiment": "positive", "event": "macro"}
+{"id": "n25", "title": "US economy enters recession as GDP shrinks for second quarter", "sentiment": "negative", "event": "macro"}
+{"id": "n26", "title": "Stocks rally to record highs as tech surges", "sentiment": "positive", "event": "other"}
+{"id": "n27", "title": "Stock market plunges as fears of bank failures spread", "sentiment": "negative", "event": "other"}
+{"id": "n28", "title": "Acme shares soar after record quarterly profit", "sentiment": "positive", "event": "earnings"}
+{"id": "n29", "title": "Acme profit falls 30% on weaker margins", "sentiment": "negative", "event": "earnings"}
+{"id": "n30", "title": "Acme does not expect a slowdown in demand this year", "sentiment": "positive", "event": "guidance"}
+{"id": "n31", "title": "Acme stock is not a buy despite strong growth, analyst says", "sentiment": "negative", "event": "analyst"}
+{"id": "n32", "title": "Acme reports quarterly results in line with estimates", "sentiment": "neutral", "event": "earnings"}
+{"id": "n33", "title": "Acme files for bankruptcy protection", "sentiment": "negative", "event": "legal_regulatory"}
+{"id": "n34", "title": "Acme wins $3 billion defense contract", "sentiment": "positive", "event": "operations"}
+{"id": "n35", "title": "Data breach exposes millions of Acme customer records", "sentiment": "negative", "event": "operations"}
+{"id": "n36", "title": "Acme to spin off its consumer health unit", "sentiment": "neutral", "event": "m&a"}
+{"id": "n37", "title": "Acme stock falls despite beating estimates", "sentiment": "negative", "event": "earnings"}
+{"id": "n38", "title": "Acme's new drug wins FDA approval", "sentiment": "positive", "event": "legal_regulatory"}
+{"id": "n39", "title": "Acme hit with class-action lawsuit from shareholders", "sentiment": "negative", "event": "legal_regulatory"}

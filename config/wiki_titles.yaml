@@ -1,0 +1,23 @@
+# Ticker → English Wikipedia article title (free, point-in-time corpus via revision history).
+titles:
+  AAPL: Apple Inc.
+  MSFT: Microsoft
+  JPM: JPMorgan Chase
+  JNJ: Johnson & Johnson
+  COST: Costco
+  XOM: ExxonMobil
+  WFC: Wells Fargo
+  PG: Procter & Gamble
+  CVX: Chevron Corporation
+  VZ: Verizon
+  PFE: Pfizer
+  KO: The Coca-Cola Company
+  MRK: Merck & Co.
+  INTC: Intel
+  ORCL: Oracle Corporation
+  WMT: Walmart
+  PEP: PepsiCo
+  CSCO: Cisco
+  HD: The Home Depot
+  DIS: The Walt Disney Company
+  IBM: IBM

@@ -1,0 +1,40 @@
+{"id": "r00", "question": "How has Microsoft performed over the past month?", "sources": ["prices"], "tickers": ["MSFT"]}
+{"id": "r01", "question": "Why did Apple stock fall last week?", "sources": ["prices", "news"], "tickers": ["AAPL"]}
+{"id": "r02", "question": "What is Costco's revenue and net margin?", "sources": ["fundamentals"], "tickers": ["COST"]}
+{"id": "r03", "question": "What does JPMorgan do?", "sources": ["documents"], "tickers": ["JPM"]}
+{"id": "r04", "question": "What is the 10-year Treasury yield?", "sources": ["macro"], "tickers": []}
+{"id": "r05", "question": "What's the latest news on Johnson & Johnson?", "sources": ["news"], "tickers": ["JNJ"]}
+{"id": "r06", "question": "Compare Microsoft and Apple returns this year", "sources": ["prices"], "tickers": ["MSFT", "AAPL"]}
+{"id": "r07", "question": "Is the yield curve inverted?", "sources": ["macro"], "tickers": []}
+{"id": "r08", "question": "What are Microsoft's main business segments?", "sources": ["documents"], "tickers": ["MSFT"]}
+{"id": "r09", "question": "How volatile has JPM been over the past year?", "sources": ["prices"], "tickers": ["JPM"]}
+{"id": "r10", "question": "Did Apple announce any acquisitions recently?", "sources": ["news"], "tickers": ["AAPL"]}
+{"id": "r11", "question": "What is Costco's free cash flow?", "sources": ["fundamentals"], "tickers": ["COST"]}
+{"id": "r12", "question": "How did the Fed decision affect bank stocks like JPMorgan?", "sources": ["prices", "news", "macro"], "tickers": ["JPM"]}
+{"id": "r13", "question": "Who are Costco's main competitors?", "sources": ["documents"], "tickers": ["COST"]}
+{"id": "r14", "question": "What is Microsoft's P/E ratio?", "sources": ["fundamentals"], "tickers": ["MSFT"]}
+{"id": "r15", "question": "What is the market sentiment in the news this week?", "sources": ["news"], "tickers": []}
+{"id": "r16", "question": "How much debt does Johnson & Johnson have?", "sources": ["fundamentals"], "tickers": ["JNJ"]}
+{"id": "r17", "question": "Why did JPMorgan rally after earnings?", "sources": ["prices", "news", "fundamentals"], "tickers": ["JPM"]}
+{"id": "r18", "question": "What is Apple's 52-week high?", "sources": ["prices"], "tickers": ["AAPL"]}
+{"id": "r19", "question": "What is the high-yield credit spread doing?", "sources": ["macro"], "tickers": []}
+{"id": "r20", "question": "Tell me about Johnson & Johnson's history", "sources": ["documents"], "tickers": ["JNJ"]}
+{"id": "r21", "question": "Which company has the highest revenue?", "sources": ["fundamentals"], "tickers": []}
+{"id": "r22", "question": "Has inflation been rising?", "sources": ["macro"], "tickers": []}
+{"id": "r23", "question": "What lawsuits is Johnson & Johnson facing?", "sources": ["news"], "tickers": ["JNJ"]}
+{"id": "r24", "question": "How did MSFT trade today?", "sources": ["prices"], "tickers": ["MSFT"]}
+{"id": "r25", "question": "What are Apple's gross margins and how has the stock done this year?", "sources": ["fundamentals", "prices"], "tickers": ["AAPL"]}
+{"id": "r26", "question": "Any layoffs announced at Microsoft?", "sources": ["news"], "tickers": ["MSFT"]}
+{"id": "r27", "question": "Describe Costco's membership business model", "sources": ["documents"], "tickers": ["COST"]}
+{"id": "r28", "question": "Is the VIX elevated?", "sources": ["macro"], "tickers": []}
+{"id": "r29", "question": "What were the best performing stocks last month?", "sources": ["prices"], "tickers": []}
+{"id": "r30", "question": "What is JPMorgan's return on equity?", "sources": ["fundamentals"], "tickers": ["JPM"]}
+{"id": "r31", "question": "What happened to Apple in the news last month?", "sources": ["news"], "tickers": ["AAPL"]}
+{"id": "r32", "question": "Is Microsoft in an uptrend?", "sources": ["prices"], "tickers": ["MSFT"]}
+{"id": "r33", "question": "How many headlines mentioned Apple this year?", "sources": ["news"], "tickers": ["AAPL"]}
+{"id": "r34", "question": "What products does Apple sell?", "sources": ["documents"], "tickers": ["AAPL"]}
+{"id": "r35", "question": "Did the 2-year yield fall this month?", "sources": ["macro"], "tickers": []}
+{"id": "r36", "question": "What is Costco's operating income?", "sources": ["fundamentals"], "tickers": ["COST"]}
+{"id": "r37", "question": "Why is JNJ down this year?", "sources": ["prices", "news"], "tickers": ["JNJ"]}
+{"id": "r38", "question": "What risks does JPMorgan face?", "sources": ["documents"], "tickers": ["JPM"]}
+{"id": "r39", "question": "Who is Microsoft's CEO?", "sources": ["documents"], "tickers": ["MSFT"]}

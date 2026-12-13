@@ -1,0 +1,11 @@
+{
+  "metrics": {
+    "answer_rate": 1.0,
+    "answer_correct_rate": 1.0,
+    "abstention_accuracy": 1.0,
+    "citation_validity": 1.0,
+    "numeric_grounding": 1.0
+  },
+  "n": 24,
+  "live": false
+}

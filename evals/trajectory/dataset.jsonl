@@ -1,0 +1,35 @@
+{"id": "r01", "type": "research", "ticker": "AAPL", "as_of": "2019-03-01"}
+{"id": "r02", "type": "research", "ticker": "AAPL", "as_of": "2023-12-15"}
+{"id": "r03", "type": "research", "ticker": "AAPL", "as_of": "2024-08-15"}
+{"id": "r04", "type": "research", "ticker": "AAPL", "as_of": "2025-06-13"}
+{"id": "r05", "type": "research", "ticker": "MSFT", "as_of": "2019-03-01"}
+{"id": "r06", "type": "research", "ticker": "MSFT", "as_of": "2023-12-15"}
+{"id": "r07", "type": "research", "ticker": "MSFT", "as_of": "2024-08-15"}
+{"id": "r08", "type": "research", "ticker": "MSFT", "as_of": "2025-06-13"}
+{"id": "r09", "type": "research", "ticker": "JPM", "as_of": "2019-03-01"}
+{"id": "r10", "type": "research", "ticker": "JPM", "as_of": "2023-12-15"}
+{"id": "r11", "type": "research", "ticker": "JPM", "as_of": "2024-08-15"}
+{"id": "r12", "type": "research", "ticker": "JPM", "as_of": "2025-06-13"}
+{"id": "r13", "type": "research", "ticker": "JNJ", "as_of": "2019-03-01"}
+{"id": "r14", "type": "research", "ticker": "JNJ", "as_of": "2023-12-15"}
+{"id": "r15", "type": "research", "ticker": "JNJ", "as_of": "2024-08-15"}
+{"id": "r16", "type": "research", "ticker": "JNJ", "as_of": "2025-06-13"}
+{"id": "r17", "type": "research", "ticker": "COST", "as_of": "2019-03-01"}
+{"id": "r18", "type": "research", "ticker": "COST", "as_of": "2023-12-15"}
+{"id": "r19", "type": "research", "ticker": "COST", "as_of": "2024-08-15"}
+{"id": "r20", "type": "research", "ticker": "COST", "as_of": "2025-06-13"}
+{"id": "q01", "type": "copilot", "question": "What if the stop loss were 20%?"}
+{"id": "q02", "type": "copilot", "question": "What if the stop loss were 30%?"}
+{"id": "q03", "type": "copilot", "question": "What if the stop loss were 15%?"}
+{"id": "q04", "type": "copilot", "question": "Is double-the-dips worth keeping?"}
+{"id": "q05", "type": "copilot", "question": "What if dips triggered at 3% instead of 5%?"}
+{"id": "q06", "type": "copilot", "question": "What if dips triggered at 10%?"}
+{"id": "q07", "type": "copilot", "question": "What if tech were capped at 25%?"}
+{"id": "q08", "type": "copilot", "question": "What if tech were capped at 40%?"}
+{"id": "q09", "type": "copilot", "question": "Should I drop R13 split buys?"}
+{"id": "q10", "type": "copilot", "question": "Should I drop R08 FOMC pause?"}
+{"id": "q11", "type": "copilot", "question": "What if I removed R06 cash to treasuries?"}
+{"id": "q12", "type": "copilot", "question": "Is R09 after-earnings-only helping?"}
+{"id": "q13", "type": "copilot", "question": "What if I removed R04 no chasing?"}
+{"id": "q14", "type": "copilot", "question": "What if stop loss were 35%?"}
+{"id": "q15", "type": "copilot", "question": "Should I drop R11 rebuy above the 50-day?"}

@@ -1,0 +1,11 @@
+# Target allocation (template). `stock-agent init` copies this to config/local/targets.yaml,
+# which is gitignored: edit that copy, not this file.
+# Weights are fractions of NAV; they don't need to sum to 1 (the rest is unallocated).
+cash_target: 0.10        # cash + T-bills
+band: 0.05               # only flag drift larger than this (absolute weight)
+targets:
+  VOO: 0.60
+  MSFT: 0.10
+  AAPL: 0.10
+  JPM: 0.05
+  COST: 0.05

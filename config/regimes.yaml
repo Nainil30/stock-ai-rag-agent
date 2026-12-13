@@ -1,0 +1,5 @@
+# Market regimes for per-window metrics (SPEC §6.6, addendum C).
+regimes:
+  covid_crash:   { start: 2020-02-19, end: 2020-03-23 }
+  bear_2022:     { start: 2022-01-03, end: 2022-10-12 }
+  rally_2023_24: { start: 2023-01-01, end: 2024-12-31 }

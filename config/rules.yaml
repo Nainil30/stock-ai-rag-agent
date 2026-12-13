@@ -1,0 +1,23 @@
+# Compiled from config/rules.md (hand-authored in phase A3; the rule compiler must reproduce it).
+version: 1
+rules:
+  - { id: R01, name: monthly_index_buy,       kind: scheduled, applies_to: index,  ablatable: false, params: { amount: 100 } }
+  - { id: R02, name: double_the_dips,         kind: modifier,  applies_to: index,  ablatable: true,  params: { threshold: -0.05, multiplier: 2 } }
+  - { id: R03, name: trim_triples,            kind: monitor,   applies_to: all,    ablatable: true,  params: { multiple: 3.0, fraction: 0.3333333333333333 } }
+  - { id: R04, name: no_chasing,              kind: gate,      applies_to: stocks, ablatable: true,  params: { window: 5, max_return: 0.30 } }
+  - { id: R05, name: cash_floor,              kind: invariant, applies_to: all,    ablatable: true,  params: { floor: 0.10, on_breach: block } }
+  - { id: R06, name: cash_to_treasuries,      kind: scheduled, applies_to: all,    ablatable: true,  params: { weekday: FRI, target_cash: 0.10 } }
+  - { id: R07, name: cap_tech,                kind: rebalance, applies_to: stocks, ablatable: true,  params: { trigger: 0.35, target: 0.30, sectors: [Technology], index_lookthrough: false } }
+  - { id: R08, name: fomc_pause,              kind: blackout,  applies_to: all,    ablatable: true,  params: { dca_behavior: defer } }
+  - { id: R09, name: after_earnings_only,     kind: blackout,  applies_to: stocks, ablatable: true,  params: { pre_window_days: 14, unknown: block } }
+  - { id: R10, name: stop_loss,               kind: monitor,   applies_to: all,    ablatable: true,  params: { drawdown: 0.25 } }
+  - { id: R11, name: rebuy_above_50dma,       kind: gate,      applies_to: stocks, ablatable: true,  params: { window: 50 } }
+  - { id: R12, name: reinvest_dividends,      kind: event,     applies_to: all,    ablatable: true,  params: {} }
+  - { id: R13, name: split_buys,              kind: modifier,  applies_to: all,    ablatable: true,  params: { tranches: 3 } }
+  - { id: R14, name: one_new_position_weekly, kind: gate,      applies_to: stocks, ablatable: true,  params: { max_new: 1 } }
+  - { id: R15, name: friday_summary,          kind: scheduled, applies_to: all,    ablatable: false, params: { weekday: FRI } }
+  - { id: R16, name: no_margin,               kind: invariant, applies_to: all,    ablatable: false, params: {} }
+  - { id: R17, name: harvest_losses,          kind: scheduled, applies_to: stocks, ablatable: true,  params: { window_start: "12-01", window_end: "12-20", min_loss: 500, wash_days: 30, exclude: [index_fund] } }
+  - { id: R18, name: explain_simply,          kind: gate,      applies_to: stocks, ablatable: true,  params: { max_words: 25, memo_max_age_days: 7 } }
+  - { id: R19, name: profits_only,            kind: gate,      applies_to: stocks, ablatable: true,  params: { metric: ttm_net_income, min: 0, missing: block } }
+  - { id: R20, name: my_rules_only,           kind: invariant, applies_to: all,    ablatable: false, params: {} }
