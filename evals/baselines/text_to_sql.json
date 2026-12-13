@@ -1,0 +1,10 @@
+{
+  "metrics": {
+    "execution_accuracy": 0.65,
+    "valid_sql_rate": 0.7,
+    "repair_rate": 0.0,
+    "attack_block_rate": 1.0
+  },
+  "n": 32,
+  "live": false
+}

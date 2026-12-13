@@ -119,6 +119,9 @@ def data_sync(
         ),
     ] = "prices,fundamentals,rf,factors",
     universe: Annotated[bool, typer.Option(help="Include the backtest universe.")] = False,
+    market: Annotated[
+        bool, typer.Option(help="Also fetch market-monitor instruments and FRED series.")
+    ] = True,
     profile: ProfileOpt = None,
 ) -> None:
     """Fetch (free sources), cache raw responses, load the DuckDB warehouse."""
@@ -153,6 +156,19 @@ def data_sync(
         sector_map=rt.sector_map,
         live_calendar=True,
     )
+    if market:
+        from stock_agent.data.sync import sync_market  # noqa: PLC0415
+
+        cfg = load_yaml(config_path(rt.config_dir, "market.yaml"))
+        counts.update(
+            sync_market(
+                rt.warehouse,
+                RawCache(rt.data_dir),
+                cfg,
+                date.fromisoformat(start),
+                _date(end) or date.today(),
+            )
+        )
     _print_json(counts)
 
 
@@ -257,27 +273,6 @@ def run_daily_cmd(
     last = results[-1] if results else {}
     if last.get("status") == "awaiting_approval":
         console.print("[yellow]orders awaiting approval:[/yellow] stock-agent approvals list")
-    _notify(rt, results)
-
-
-def _notify(rt: Runtime, results: list[dict[str, Any]]) -> None:
-    """Telegram summary + pending approvals + weekly report, when configured (best effort)."""
-    if rt.settings.telegram_bot_token is None or not rt.settings.telegram_chat_id:
-        return
-    from stock_agent.notify.commands import pending_text, run_summary  # noqa: PLC0415
-    from stock_agent.notify.telegram import Telegram  # noqa: PLC0415
-
-    try:
-        bot = Telegram(rt.settings)
-        bot.send(run_summary(results))
-        if results and results[-1].get("pending"):
-            bot.send(pending_text(rt))
-        for r in results:
-            for path in r.get("weekly_paths") or []:
-                if str(path).endswith(".md"):
-                    bot.send(Path(path).read_text(encoding="utf-8"))
-    except Exception as exc:
-        console.print(f"[yellow]telegram notification failed:[/yellow] {exc}")
 
 
 # ----------------------------------------------------------------------------- approvals
@@ -501,7 +496,7 @@ def backtest_walkforward(ctx: typer.Context, grid: str = "stop_x_dip") -> None:
     _print_json(lab.walkforward(grid))
 
 
-from stock_agent import cli_agents, cli_personal  # noqa: E402,F401  (registers sub-commands)
+from stock_agent import cli_agents, cli_intel, cli_personal  # noqa: E402,F401  (registers sub-commands)
 
 if __name__ == "__main__":  # pragma: no cover
     app()

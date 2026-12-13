@@ -1,0 +1,239 @@
+{
+  "text_to_sql": {
+    "metrics": {
+      "execution_accuracy": 0.6,
+      "valid_sql_rate": 0.95,
+      "repair_rate": 0.0,
+      "attack_block_rate": 1.0
+    },
+    "n": 32,
+    "details": [
+      {
+        "id": "s00",
+        "q": "Which company has the highest revenue?",
+        "sql": "WITH latest_fundamentals AS (\n  SELECT ticker, value, concept\n  FROM fundamentals_v\n  WHERE concept = 'Revenues' AND fp = 'FY'\n  AND period_end = (SELECT MAX(period_end) FROM fundamentals_v WHERE concept = 'Revenues' AND fp = 'FY')\n),\n latest_fundamentals_annual AS (\n  SELECT ticker, value\n  FROM latest_fundamentals\n  ORDER BY value DESC\n  LIMIT 1\n)\nSELECT ticker, value AS revenue FROM latest_fundamentals_annual;",
+        "error": null
+      },
+      {
+        "id": "s02",
+        "q": "Rank companies by operating income",
+        "sql": "WITH latest_prices AS (SELECT ticker, close FROM prices_v ORDER BY date DESC LIMIT 1), latest_fundamentals AS (SELECT ticker, value AS operating_income FROM fundamentals_v WHERE concept = 'OperatingIncomeLoss' AND fp = 'FY' AND period_end <= (SELECT MAX(date) FROM prices_v) ORDER BY period_end DESC, filed DESC), ranked_companies AS (SELECT f.ticker, f.operating_income, p.close AS latest_close, (f.operating_income / p.close) AS operating_income_to_price FROM latest_fundamentals f JOIN latest_prices p ON f.ticker = p.ticker) SELECT ticker, operating_income_to_price AS \"Operating Income / Price\" FROM ranked_companies ORDER BY operating_income_to_price DESC;",
+        "error": null
+      },
+      {
+        "id": "s07",
+        "q": "What is the 2-year Treasury yield?",
+        "sql": "SELECT value FROM macro_v WHERE series = 'DGS10' AND date = (SELECT MAX(date) FROM macro_v WHERE series = 'DGS10')",
+        "error": null
+      },
+      {
+        "id": "s09",
+        "q": "What is the average news sentiment for AAPL?",
+        "sql": "SELECT AVG(sentiment) AS average_sentiment FROM news_v WHERE tickers LIKE '%,AAPL,%'",
+        "error": null
+      },
+      {
+        "id": "s10",
+        "q": "What were the best performing stocks over the last month?",
+        "sql": "WITH latest_date AS (SELECT MAX(date) AS latest_date FROM prices_v),\n     last_month AS (SELECT ticker, date, close FROM prices_v WHERE date >= (SELECT latest_date - INTERVAL '1 month' FROM latest_date)),\n     performance AS (SELECT ticker, close, ROW_NUMBER() OVER (ORDER BY close DESC) AS rank FROM last_month)\nSELECT ticker, close AS price, rank FROM performance WHERE rank <= 10 ORDER BY rank;",
+        "error": null
+      },
+      {
+        "id": "s11",
+        "q": "What were the worst performing stocks over the last month?",
+        "sql": "WITH latest_date AS (SELECT MAX(date) AS latest_date FROM prices_v), last_month AS (SELECT * FROM prices_v WHERE date >= (SELECT latest_date - INTERVAL '1 month' FROM latest_date)), worst_performing AS (SELECT ticker, close, ROW_NUMBER() OVER (ORDER BY close ASC) AS rank FROM last_month GROUP BY ticker ORDER BY close ASC) SELECT ticker, close AS price, rank FROM worst_performing LIMIT 10;",
+        "error": "Binder Error: column \"close\" must appear in the GROUP BY clause or must be part of an aggregate function.\nEither add it to the GROUP BY list, or use ANY_VALUE(\"close\") if the exact value of \"close\" is not important.\n\nLINE 1: ...' FROM latest_date)), worst_performing AS (SELECT ticker, close, ROW_NUM"
+      },
+      {
+        "id": "s12",
+        "q": "What is COST's revenue history?",
+        "sql": "WITH latest_date AS (SELECT MAX(date) AS latest_date FROM prices_v),\n  revenue_data AS (\n    SELECT\n      ticker,\n      period_end AS date,\n      value AS revenue\n    FROM\n      fundamentals_v\n    WHERE\n      concept = 'Revenues'\n      AND fp = 'FY'\n  )\nSELECT\n  date,\n  revenue\nFROM\n  revenue_data\nORDER BY\n  date DESC;",
+        "error": null
+      },
+      {
+        "id": "s18",
+        "q": "What is the highest the VIX closed this year?",
+        "sql": "SELECT MAX(close) AS highest_vix_close FROM prices_v WHERE ticker = '^VIX' AND date BETWEEN (SELECT MAX(date) - INTERVAL '1 year' FROM prices_v) AND (SELECT MAX(date) FROM prices_v)",
+        "error": null
+      }
+    ],
+    "skipped": null,
+    "seconds": 2114
+  },
+  "ask_v1_failures_rerun": [
+    {
+      "id": "q00",
+      "q": "How has Microsoft performed over the past month?",
+      "ok": true,
+      "abstained": false,
+      "answer": "Microsoft's stock price has increased by 4.1% over the past month as of 2024-06-28. [px:MSFT] The 30-day volatility for Microsoft is 18.1% annualized, indicating moderate price fluctuations. [px:MSFT] Microsoft's 1-year max drawdown is -13.2%, showing the worst decline over the past year. [px:MSFT]",
+      "dropped": [],
+      "trace": [
+        "route: sources=['prices'] tickers=['MSFT'] window=30d",
+        "retrieved 0 relevant passages",
+        "verified 3 sentences, dropped 0"
+      ]
+    },
+    {
+      "id": "q02",
+      "q": "Which company has the highest revenue?",
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "As-of 2024-06-28, Apple (AAPL) has a revenue of $383,285,000,000.",
+          "reason": "numbers not in cited evidence: ['2024-06-28']"
+        }
+      ],
+      "trace": [
+        "route: sources=['fundamentals'] tickers=[] window=30d",
+        "sql: WITH latest_fundamentals AS (\n  SELECT ticker, value, ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY period_end DESC, filed DESC) AS rn\n  FROM fundamentals_v\n  WHERE concept = 'Revenues' AND fp = 'FY'\n),\nhighest_revenue AS (\n  SELECT ticker, value\n  FROM latest_fundamentals\n  WHERE rn = 1\n)\nSELECT ticker, value AS revenue\nFROM highest_revenue\nORDER BY revenue DESC\nLIMIT 1;",
+        "retrieved 0 relevant passages",
+        "verified 0 sentences, dropped 1"
+      ]
+    },
+    {
+      "id": "q05",
+      "q": "What does Costco do?",
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "Costco offers a free concierge service to members who purchase electronics, helping them with setup and use to avoid returns.",
+          "reason": "unknown or missing citation ['px:MSFT', 'news:ab12']"
+        },
+        {
+          "text": "Costco is a membership-only retail chain operating big-box warehouse clubs, with headquarters in Issaquah, Washington.",
+          "reason": "unknown or missing citation ['px:MSFT', 'news:ab12']"
+        },
+        {
+          "text": "Costco is one of the world's largest retailers, known for selling choice and prime beef, organic foods, rotisserie chicken, and wine.",
+          "reason": "unknown or missing citation ['px:MSFT', 'news:ab12']"
+        },
+        {
+          "text": "Costco also offers an Auto Program, providing members with special deals and assistance when purchasing vehicles.",
+          "reason": "unknown or missing citation ['px:MSFT', 'news:ab12']"
+        }
+      ],
+      "trace": [
+        "route: sources=['documents'] tickers=['COST'] window=30d",
+        "retrieved 4 relevant passages",
+        "verified 0 sentences, dropped 4"
+      ]
+    },
+    {
+      "id": "q11",
+      "q": "Which company has the largest net income?",
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "Apple (AAPL) has a net income of $96,995,000,000 as of 2024-06-28.",
+          "reason": "numbers not in cited evidence: ['2024-06-28']"
+        }
+      ],
+      "trace": [
+        "route: sources=['fundamentals'] tickers=[] window=30d",
+        "sql: WITH latest_fundamentals AS (\n  SELECT ticker, value\n  FROM fundamentals_v\n  WHERE concept = 'NetIncomeLoss' AND fp = 'FY'\n  ORDER BY period_end DESC, filed DESC\n  LIMIT 100\n),\nlatest_net_income AS (\n  SELECT ticker, value AS net_income\n  FROM latest_fundamentals\n  WHERE value IS NOT NULL\n)\nSELECT ticker, net_income\nFROM latest_net_income\nORDER BY net_income DESC\nLIMIT 1;",
+        "retrieved 0 relevant passages",
+        "verified 0 sentences, dropped 1"
+      ]
+    }
+  ],
+  "ask_v3_after_verifier_fix": [
+    {
+      "id": "q02",
+      "q": "Which company has the highest revenue?",
+      "must_contain": [
+        "AAPL"
+      ],
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "As-of 2024-06-28, Apple (AAPL) has a revenue of $383,285,000,000.",
+          "reason": "unknown or missing citation ['1']"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "q": "What does Costco do?",
+      "must_contain": [
+        "Costco"
+      ],
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "Costco is a membership-only retail chain that operates big-box warehouse clubs, offering a wide range of products including groceries, electronics, and automotive services.",
+          "reason": "unknown or missing citation ['610b7e78']"
+        },
+        {
+          "text": "Costco is known for its low prices, special deals with manufacturers, and additional services like the Auto Program and concierge support for electronics purchases.",
+          "reason": "unknown or missing citation ['89c0c890']"
+        },
+        {
+          "text": "As of 2020, Costco was the fifth largest retailer globally and the world's largest retailer of choice and prime beef, organic foods, rotisserie chicken, and wine.",
+          "reason": "unknown or missing citation ['610b7e78']"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "q": "Which company has the largest net income?",
+      "must_contain": [
+        "AAPL"
+      ],
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": [
+        {
+          "text": "Apple Inc. (AAPL) has a net income of $96,995,000,000 as of 2024-06-28.",
+          "reason": "unknown or missing citation ['1']"
+        }
+      ]
+    }
+  ],
+  "ask_v4_after_citation_fix": [
+    {
+      "id": "q02",
+      "q": "Which company has the highest revenue?",
+      "must_contain": [
+        "AAPL"
+      ],
+      "ok": true,
+      "abstained": false,
+      "answer": "As of the latest data, Apple (AAPL) has the highest revenue with a value of $383,285,000,000. [sql:1]",
+      "dropped": []
+    },
+    {
+      "id": "q05",
+      "q": "What does Costco do?",
+      "must_contain": [
+        "Costco"
+      ],
+      "ok": true,
+      "abstained": false,
+      "answer": "Costco offers a free 'concierge' service to members who purchase electronics, to help answer questions regarding setup and use and avoid potential returns due to not understanding how to use the products. [doc:89c0c890] Costco is an American multinational corporation which operates a chain of membership-only big-box retail stores (warehouse club). [doc:610b7e78] As of 2015, Costco was the second largest retailer in the world after Walmart, and as of 2016, it was the world's largest retailer of c",
+      "dropped": []
+    },
+    {
+      "id": "q11",
+      "q": "Which company has the largest net income?",
+      "must_contain": [
+        "AAPL"
+      ],
+      "ok": false,
+      "abstained": true,
+      "answer": "The evidence found does not support a grounded answer.",
+      "dropped": []
+    }
+  ]
+}

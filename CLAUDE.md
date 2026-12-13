@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Rule-governed paper-portfolio copilot. Plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. A research agent writes cited memos (R18), a rule-tuning copilot runs backtests with bootstrap CIs, a weekly narrator summarises. Free by default with no keys or access requests: Ollama local models / FakeLLM, yfinance prices + statements, Wikipedia point-in-time corpus, keyless FRED. SEC and Claude are optional upgrades. Paper only.
+Point-in-time market-intelligence & RAG agent plus a rule-governed paper portfolio. Multi-source RAG `ask` (router → price/fundamental/macro cards, safe text-to-SQL, news + document hybrid search → CRAG → cited answer → number verification), a free news pipeline (Google News RSS, Yahoo, Wikipedia Current Events → linking, sentiment, events, clusters, signals, event study), and terminal-style market/ticker views. Portfolio side: plain-English rules → LLM compiler → validated `rules.yaml` → deterministic engine over point-in-time data → approval queue → SQLite ledger. A research agent writes cited memos (R18), a rule-tuning copilot runs backtests with bootstrap CIs, a weekly narrator summarises. Free by default with no keys or access requests: Ollama local models / FakeLLM, yfinance prices + statements, Wikipedia point-in-time corpus, keyless FRED. SEC and Claude are optional upgrades. Paper only.
 
 **Read first:** `docs/SPEC.md` (spec + addendum; addendum wins), `docs/PLAN.md` (status, next step), `docs/DECISIONS.md`, `docs/adr/`.
 
@@ -36,10 +36,12 @@ src/stock_agent/
   research/    technicals, soic, memo (citation check), agent
   copilot/     agent (tools), policy (verdict by code)
   reports/     weekly (JSON + grounding check), narrator
-  evals/       suites, run (gate, model comparison)
-  notify/      telegram (chat-id allowlist, redaction), commands (/status /pending /approve /reject)
+  evals/       suites, ai_suites (news_nlp, router, text_to_sql, ask), run (gate, model comparison)
+  news/        sources (gnews RSS, yfinance, Wikipedia Current Events), nlp, pipeline (NewsStore), signals (event study), enrich (LLM labels)
+  ask/         router, sql (as-of views + AST validator), agent (multi-source RAG, guards, CRAG, verify)
+  terminal/    pages (market monitor, ticker page, live extras), brief (grounded narration)
   portfolio/importer.py targets.py     holdings CSV import, target-allocation drift
-  api/ mcp_server.py cli.py cli_agents.py cli_personal.py tracing.py
+  api/ mcp_server.py cli.py cli_agents.py cli_intel.py cli_personal.py tracing.py
 config/ evals/ tests/ dashboard/ docs/
 ```
 

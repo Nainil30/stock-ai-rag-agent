@@ -21,6 +21,11 @@ tasks:
   copilot:         { tier: balanced, max_tokens: 4000, max_steps: 12 }
   weekly_narrator: { tier: fast, max_tokens: 2000 }
   judge:           { tier: deep, max_tokens: 1000 }
+  news_enrich:     { tier: fast, max_tokens: 3000 }
+  ask_router:      { tier: fast, max_tokens: 400 }
+  ask_sql:         { tier: balanced, max_tokens: 800 }
+  ask_answer:      { tier: balanced, max_tokens: 1500 }
+  market_brief:    { tier: fast, max_tokens: 1200 }
 # USD per million tokens (Anthropic first-party list prices; cache_write = 5-minute TTL write).
 # Local models cost nothing.
 pricing_per_mtok:

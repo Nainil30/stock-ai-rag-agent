@@ -170,3 +170,37 @@ def sync(
         counts["factors_daily"] = wh.upsert("factors_daily", ff)
 
     return counts
+
+
+def market_symbols(cfg: dict[str, dict[str, str]]) -> list[str]:
+    return [s for grp in ("indices", "sectors", "cross_asset") for s in (cfg.get(grp) or {})]
+
+
+def sync_market(
+    wh: Warehouse, cache: RawCache, cfg: dict[str, dict[str, str]], start: date, end: date
+) -> dict[str, int]:
+    """Market-monitor instruments (index/sector ETFs, VIX, cross-asset) + FRED macro series."""
+    counts: dict[str, int] = {}
+    for sym in market_symbols(cfg):
+        try:
+            prices, actions = _prices_cached(cache, sym, start, end)
+        except Exception as exc:  # one bad symbol must not stop the monitor
+            log.warning("market symbol failed", symbol=sym, error=str(exc)[:200])
+            continue
+        counts[f"prices:{sym}"] = wh.upsert("prices", prices)
+        if not actions.empty:  # splits matter: XLK & co. split 2:1 in Dec 2025, USO 1:8 in 2020
+            wh.upsert("corporate_actions", actions)
+    for series in cfg.get("fred") or {}:
+        try:
+            df = cache.frame(
+                "fred",
+                f"series_{series}",
+                partial(macro.fetch_fred_series, series),
+                timedelta(hours=12),
+            )
+        except Exception as exc:
+            log.warning("fred series failed", series=series, error=str(exc)[:200])
+            continue
+        df = df[(df["date"] >= start) & (df["date"] <= end)]
+        counts[f"fred:{series}"] = wh.upsert("macro_series", df)
+    return counts

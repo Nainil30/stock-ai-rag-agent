@@ -1,0 +1,33 @@
+# Entity linking for news: a headline mentions TICKER when it contains one of these names
+# (whole words, case-insensitive) or the cashtag $TICKER. The first name is the search query
+# used for Google News. Keep names specific: "Apple" alone would also match fruit stories, so
+# the query adds "stock OR shares OR earnings" (see news/sources.py).
+aliases:
+  AAPL: [Apple, Apple Inc, iPhone maker, Tim Cook]
+  MSFT: [Microsoft, Satya Nadella, Azure]
+  JPM: [JPMorgan, JPMorgan Chase, JP Morgan, Jamie Dimon]
+  JNJ: [Johnson & Johnson, J&J, Johnson and Johnson]
+  COST: [Costco]
+  XOM: [Exxon, ExxonMobil, Exxon Mobil]
+  WFC: [Wells Fargo]
+  PG: [Procter & Gamble, P&G, Procter and Gamble]
+  CVX: [Chevron]
+  VZ: [Verizon]
+  PFE: [Pfizer]
+  KO: [Coca-Cola, Coca Cola, Coke]
+  MRK: [Merck]
+  INTC: [Intel]
+  ORCL: [Oracle, Larry Ellison]
+  WMT: [Walmart]
+  PEP: [PepsiCo, Pepsi]
+  CSCO: [Cisco]
+  HD: [Home Depot]
+  DIS: [Disney, Walt Disney]
+  IBM: [IBM]
+  NVDA: [Nvidia, Jensen Huang]
+  AMZN: [Amazon, Andy Jassy, AWS]
+  GOOGL: [Alphabet, Google]
+  META: [Meta Platforms, Facebook, Mark Zuckerberg]
+  TSLA: [Tesla, Elon Musk]
+# Market-wide news (no ticker): the query for the "MARKET" stream.
+market_query: "stock market OR Wall Street OR Federal Reserve OR S&P 500"

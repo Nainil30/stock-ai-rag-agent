@@ -57,6 +57,14 @@ SCHEMA: dict[str, tuple[str, list[str]]] = {
         "run_id VARCHAR, metric VARCHAR, value DOUBLE, ci_low DOUBLE, ci_high DOUBLE",
         ["run_id", "metric"],
     ),
+    "macro_series": ("series VARCHAR, date DATE, value DOUBLE", ["series", "date"]),
+    "news": (
+        "id VARCHAR, source VARCHAR, published_at TIMESTAMP, available_date DATE, title VARCHAR, "
+        "publisher VARCHAR, url VARCHAR, summary VARCHAR, category VARCHAR, tickers VARCHAR, "
+        "sentiment DOUBLE, sentiment_terms VARCHAR, event_type VARCHAR, cluster_id VARCHAR, "
+        "llm_sentiment DOUBLE, llm_event VARCHAR, llm_materiality INTEGER, llm_rationale VARCHAR",
+        ["id"],
+    ),
     "llm_calls": (
         "trace_id VARCHAR, run_id VARCHAR, task VARCHAR, model VARCHAR, input_tokens BIGINT, "
         "output_tokens BIGINT, cache_read_tokens BIGINT, cache_write_tokens BIGINT, usd DOUBLE, "
@@ -74,6 +82,8 @@ MARKET_TABLES = [
     "rf_daily",
     "factors_daily",
     "security_master",
+    "news",
+    "macro_series",
 ]
 
 
@@ -139,7 +149,11 @@ class Warehouse:
         self._check(table)
         frame = self.df(f"SELECT * FROM {table}")
         for c in frame.columns:
-            if str(frame[c].dtype).startswith("datetime64") and c not in {"created_at", "ts"}:
+            if str(frame[c].dtype).startswith("datetime64") and c not in {
+                "created_at",
+                "ts",
+                "published_at",
+            }:
                 frame[c] = frame[c].dt.date
         return frame
 

@@ -19,6 +19,9 @@ READ_ONLY_TOOLS = (
     "run_backtest",
     "get_weekly_summary",
     "list_rule_candidates",
+    "get_market_monitor",
+    "get_ticker_terminal",
+    "ask_research_question",
 )
 
 
@@ -106,6 +109,35 @@ def build_server(rt: Runtime | None = None) -> MCPServer:
             }
             for c in rt.ledger.list_candidates()
         ]
+
+    @server.tool(
+        description="Market monitor as of a date (YYYY-MM-DD, default latest): indices, sectors, "
+        "cross-asset, Treasury curve, credit spread, VIX, breadth, regime, news mood, calendar."
+    )
+    def get_market_monitor(as_of: str | None = None) -> dict[str, Any]:
+        from stock_agent.terminal import pages  # noqa: PLC0415
+
+        return pages.market_page(rt, date.fromisoformat(as_of) if as_of else None)
+
+    @server.tool(
+        description="One-company terminal view as of a date: performance vs SPY and sector, risk, "
+        "point-in-time fundamentals and valuation, calendar, news tone, top stories, peers."
+    )
+    def get_ticker_terminal(ticker: str, as_of: str | None = None) -> dict[str, Any]:
+        from stock_agent.terminal import pages  # noqa: PLC0415
+
+        return pages.ticker_page(rt, ticker, date.fromisoformat(as_of) if as_of else None)
+
+    @server.tool(
+        description="Answer a research question from point-in-time prices, fundamentals (SQL), "
+        "news, documents and macro data. Every sentence is cited and number-checked, or it abstains."
+    )
+    def ask_research_question(question: str, as_of: str | None = None) -> dict[str, Any]:
+        from stock_agent.agents_wiring import llm_for, retriever_for  # noqa: PLC0415
+        from stock_agent.ask.agent import ask  # noqa: PLC0415
+
+        d = date.fromisoformat(as_of) if as_of else None
+        return ask(rt, llm_for(rt), question, d, retriever_for(rt)).to_dict()
 
     return server
 

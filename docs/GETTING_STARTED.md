@@ -1,4 +1,4 @@
-# Getting started: from a fresh clone to your own paper portfolio
+# Getting started: from a fresh clone to live market intelligence (and your own paper portfolio)
 
 This guide assumes you have never seen the project. Follow it top to bottom the first time, then use
 the [cheat sheet](#cheat-sheet) at the end.
@@ -15,7 +15,7 @@ the [cheat sheet](#cheat-sheet) at the end.
 4. [How your data stays private](#4-how-your-data-stays-private)
 5. [Set up your own portfolio](#5-set-up-your-own-portfolio)
 6. [The daily loop](#6-the-daily-loop)
-7. [Telegram bot (optional, free)](#7-telegram-bot-optional-free)
+7. [Market intelligence: news, Q&A, terminal views](#7-market-intelligence-news-qa-terminal-views)
 8. [Run it automatically every weekday](#8-run-it-automatically-every-weekday)
 9. [Change your rules](#9-change-your-rules)
 10. [Presenting or screen-sharing safely](#10-presenting-or-screen-sharing-safely)
@@ -31,9 +31,8 @@ the [cheat sheet](#cheat-sheet) at the end.
 |---|---|---|
 | [git](https://git-scm.com) | yes | clone the repo |
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | yes | installs Python 3.11+ and every dependency for you |
-| [Ollama](https://ollama.com) | recommended | free local LLM for the rule compiler, research memos and weekly narration. Without it, use `LLM_PROVIDER=fake`. |
+| [Ollama](https://ollama.com) | recommended | free local LLM for Q&A, news labelling, the rule compiler, research memos and narration. Without it, use `LLM_PROVIDER=fake`. |
 | Node 18+ | no | only to rebuild the dashboard. The API serves a prebuilt copy when one exists. |
-| A Telegram account | no | phone notifications and approvals |
 
 No API keys, no sign-ups, no paid data. Everything below costs $0.
 
@@ -71,7 +70,16 @@ The demo is fully separate from your own portfolio:
 - It is labelled **DEMO** in the dashboard header.
 
 This makes the demo the right thing to show in a talk, interview or LinkedIn video. Your real portfolio
-cannot appear in it.
+cannot appear in it. For a scripted walkthrough with talking points see [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+The same demo data works from the terminal (add `--profile demo` to any command):
+
+```bash
+uv run stock-agent market --as-of 2024-06-28 --profile demo
+uv run stock-agent terminal MSFT --as-of 2024-06-28 --profile demo
+uv run stock-agent ask "Why was Microsoft in the news this month?" --as-of 2024-06-28 --profile demo
+uv run stock-agent brief --as-of 2024-06-28 --profile demo
+```
 
 ## 4. How your data stays private
 
@@ -83,9 +91,9 @@ with made-up numbers.
 | Templates: watchlist, targets, rules, portfolio settings | `config/*.yaml`, `config/rules.md` | yes (examples only) |
 | **Your** watchlist, targets, rules, settings | `config/local/` (created by `init`) | **no** |
 | Your holdings CSV | `my-data/` (any name) | **no** |
-| Ledger, prices, knowledge base | `data/` | **no** |
+| Ledger, prices, news headlines, knowledge base | `data/` | **no** |
 | Weekly reports | `reports/` | **no** |
-| Telegram token, keys | `.env` | **no** (only `.env.example`) |
+| Keys and tokens (all optional) | `.env` | **no** (only `.env.example`) |
 
 Three guards back this up:
 
@@ -159,8 +167,9 @@ Edit these three files:
 ### 5.4 Get data
 
 ```bash
-uv run stock-agent data sync     # prices, statements, rates, factors: a few minutes the first time
-uv run stock-agent kb ingest     # Wikipedia history for your watchlist (used by research memos)
+uv run stock-agent data sync     # prices, statements, rates, factors, market ETFs/VIX/FRED: a few minutes the first time
+uv run stock-agent news sync     # last 30 days of headlines for your watchlist + the market
+uv run stock-agent kb ingest     # Wikipedia history for your watchlist (used by research memos and Q&A)
 uv run stock-agent status        # your portfolio, valued at the latest close
 uv run stock-agent targets       # how far each holding is from its target
 uv run stock-agent doctor        # checks everything and says what to fix
@@ -208,51 +217,48 @@ uv run stock-agent portfolio export                       # CSVs into my-data/ f
 uv run stock-agent serve api                              # dashboard on http://127.0.0.1:8000
 ```
 
-## 7. Telegram bot (optional, free)
+## 7. Market intelligence: news, Q&A, terminal views
 
-This gets you a daily summary on your phone and lets you approve orders from Telegram.
+None of this needs a portfolio. It works on any ticker you have data for.
 
-1. In Telegram, open **@BotFather**, send `/newbot` and follow the prompts. It gives you a token like
-   `123456:ABC...`. **Treat it like a password.**
-2. Put it in `.env` (never in any other file):
-   ```
-   TELEGRAM_BOT_TOKEN=123456:ABC...
-   ```
-3. Open your new bot in Telegram, press **Start** and send `hi`.
-4. Find your chat id and put it in `.env` as `TELEGRAM_CHAT_ID=...`:
-   ```bash
-   uv run stock-agent telegram chat-id
-   ```
-5. Test it:
-   ```bash
-   uv run stock-agent telegram test
-   ```
-
-From now on `run-daily` messages you the run summary, pending orders and (on Fridays) the weekly
-report.
-
-To answer commands from your phone, keep this running:
+**Get data** (free, cached in `data/`):
 
 ```bash
-uv run stock-agent telegram listen
+uv run stock-agent data sync --tickers NVDA,AMD     # prices + statements for extra tickers
+uv run stock-agent news sync --tickers NVDA --start 2025-01-01
 ```
 
-| Send | Get |
-|---|---|
-| `/status` | value, cash, positions |
-| `/pending` | orders waiting for approval |
-| `/approve 7`, `/reject 8 too early` | decide from your phone |
-| `/targets` | drift from your targets |
-| `/events` | upcoming earnings and FOMC days |
-| `/help` | this list |
+- News comes from Google News RSS, Yahoo Finance and Wikipedia Current Events.
+- Each headline is linked to tickers, scored for sentiment, typed (earnings, guidance, M&A, legal…)
+  and de-duplicated.
+- To add a company the linker doesn't know yet, add its names to `config/news_aliases.yaml`.
 
-Safety built into the bot:
+**Look:**
 
-- It **only answers your chat id**. Messages from anyone else are ignored and logged.
-- It can approve or reject proposed **paper** orders. It cannot create orders, change rules or edit
-  your watchlist.
-- With `SHOW_AMOUNTS=false`, dollar amounts in messages are replaced by `$•••`.
-- The token is never printed in logs or errors.
+```bash
+uv run stock-agent market                 # indices, sectors, cross-asset, rates, VIX, breadth, news mood
+uv run stock-agent terminal NVDA          # one company on one screen; add --live for analysts, short interest, options IV
+uv run stock-agent news show NVDA --days 14
+uv run stock-agent brief                  # LLM-written morning brief; every number checked against the data
+```
+
+**Ask** (multi-source RAG with citations; abstains when it can't support an answer):
+
+```bash
+uv run stock-agent ask "Why did Nvidia move this week?"
+uv run stock-agent ask "Which company has the highest net income?"
+uv run stock-agent ask "What does Costco do?" --as-of 2021-06-30     # answered as of that date
+```
+
+**Go deeper:**
+
+```bash
+uv run stock-agent news enrich --limit 100     # LLM labels (sentiment, event, materiality) next to the lexicon's
+uv run stock-agent news sync --universe --start 2018-01-01 --end 2025-12-31   # history (≈45 min the first time)
+uv run stock-agent news study --start 2018-01-01 --out docs/results/news_event_study.json
+```
+
+The concepts behind each command are explained in [AI_CONCEPTS.md](AI_CONCEPTS.md).
 
 ## 8. Run it automatically every weekday
 
@@ -287,7 +293,7 @@ rules and returns adopt / reject / inconclusive with confidence intervals.
 
 - **Best:** use `uv run stock-agent demo`. It has fixture data only and is labelled DEMO.
 - **Showing your own setup:** set `SHOW_AMOUNTS=false` in `.env` or the shell.
-  - `status`, `taxes`, the dashboard and Telegram then show `$•••` instead of dollar amounts and
+  - `status`, `taxes` and the dashboard then show `$•••` instead of dollar amounts and
     share counts.
   - Weights and percentages stay visible, so the tool still makes sense.
   - The dashboard shows a **PRIVACY MODE** badge.
@@ -311,7 +317,7 @@ rules.md ──LLM compiler──▶ rules.yaml (validated)
                                  │
 prices, statements, rates ──▶ point-in-time data ──▶ rule engine (code, not LLM) ──▶ proposed orders
                                  │                                                    │
-your intents, targets ───────────┘                                     you approve (CLI / dashboard / Telegram)
+your intents, targets ───────────┘                                     you approve (CLI / dashboard)
                                                                                       │
                                                         paper ledger ◀── fills at next open
 ```
@@ -344,7 +350,7 @@ Run `uv run stock-agent doctor` first. It checks:
 
 - Python, your private config and `.env`
 - data, the knowledge base and Ollama
-- Telegram and git privacy
+- git privacy
 
 For anything it flags, it prints the fix.
 
@@ -355,7 +361,8 @@ For anything it flags, it prints the fix.
 | `doctor`: Ollama not reachable | start Ollama, or set `LLM_PROVIDER=fake` in `.env` |
 | `this profile already has orders; use --replace` | `portfolio import ... --replace` (starts your paper ledger over) |
 | A ticker is never bought | add it to `config/local/watchlist.yaml`, then `intent add` |
-| Telegram says *chat not found* | press **Start** in your bot, send a message, rerun `telegram chat-id` |
+| `ask` abstains a lot | sync more data (`news sync`, `kb ingest`), widen the date, or check `doctor` |
+| `news sync` finds nothing for a ticker | add its company names to `config/news_aliases.yaml` |
 | Windows: DLL load failed on a very long path | `set UV_PROJECT_ENVIRONMENT=C:\venvs\stock-agent` and `uv sync` again |
 
 ## Cheat sheet
@@ -364,13 +371,15 @@ For anything it flags, it prints the fix.
 uv run stock-agent demo                               # safe demo, no personal data
 uv run stock-agent init                               # create config/local + ledger
 uv run stock-agent portfolio import my-data/holdings.csv
-uv run stock-agent data sync && uv run stock-agent kb ingest
+uv run stock-agent data sync && uv run stock-agent news sync && uv run stock-agent kb ingest
 uv run stock-agent status | targets | taxes | doctor
 uv run stock-agent intent add TICKER 500
 uv run stock-agent targets --propose
 uv run stock-agent run-daily --sync
 uv run stock-agent approvals list | approve ID | reject ID
-uv run stock-agent telegram chat-id | test | listen
+uv run stock-agent market | terminal TICKER | brief
+uv run stock-agent ask "question" [--as-of YYYY-MM-DD]
+uv run stock-agent news show TICKER | enrich | study
 uv run stock-agent serve api                          # dashboard
 uv run stock-agent privacy check
 ```

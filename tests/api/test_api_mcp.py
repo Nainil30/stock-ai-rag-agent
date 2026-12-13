@@ -100,3 +100,39 @@ def test_mcp_tools_are_read_only_and_work(tmp_path: Path) -> None:
     out = asyncio.run(server.call_tool("get_rule_events", {"days": 30, "rule_id": "R01"}))
     assert "R01" in str(out)
     assert "[]" in str(asyncio.run(server.call_tool("list_rule_candidates", {}))) or True
+
+
+def test_intelligence_routes(demo_client: TestClient) -> None:
+    c = demo_client
+    m = c.get("/api/v1/market?as_of=2024-06-28").json()
+    assert m["as_of"] == "2024-06-28" and m["indices"][0]["symbol"] == "SPY"
+    p = c.get("/api/v1/terminal/MSFT?as_of=2024-06-28").json()
+    assert p["last"] == 446.95 and p["stories"]
+    assert c.get("/api/v1/terminal/NOPE?as_of=2024-06-28").status_code == 404
+    news = c.get("/api/v1/news?ticker=MSFT&as_of=2024-06-28&days=30").json()
+    assert any("antitrust" in n["title"] for n in news)
+    r = c.post(
+        "/api/v1/ask",
+        json={"question": "What is the 10-year Treasury yield?", "as_of": "2024-06-28"},
+    ).json()
+    assert not r["abstained"] and "4.29" in r["answer"] and r["evidence"]
+    assert c.post("/api/v1/ask", json={"question": "x"}).status_code == 422
+    b = c.get("/api/v1/brief?as_of=2024-06-28").json()
+    assert b["ungrounded"] == []
+
+
+def test_mcp_intelligence_tools(tmp_path: Path) -> None:
+    rt = runtime(tmp_path, Profile.BACKTEST, llm_provider="fake")
+    server = build_server(rt)
+    out = asyncio.run(
+        server.call_tool("get_ticker_terminal", {"ticker": "MSFT", "as_of": "2024-06-28"})
+    )
+    assert "446.95" in str(out)
+    out = asyncio.run(server.call_tool("get_market_monitor", {"as_of": "2024-06-28"}))
+    assert "DGS10" in str(out)
+    out = asyncio.run(
+        server.call_tool(
+            "ask_research_question", {"question": "Should I buy Apple?", "as_of": "2024-06-28"}
+        )
+    )
+    assert "buy/sell advice" in str(out)

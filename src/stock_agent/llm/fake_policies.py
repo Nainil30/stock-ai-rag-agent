@@ -316,4 +316,11 @@ def default_fake() -> FakeLLM:
     f.register("judge", judge)
     f.register("copilot", copilot)
     f.register("copilot_rationale", copilot_rationale)
+    from stock_agent.llm import fake_policies_ask as ask  # noqa: PLC0415
+
+    f.register("news_enrich", ask.news_enrich)
+    f.register("ask_router", ask.ask_router)
+    f.register("ask_sql", ask.ask_sql)
+    f.register("ask_answer", ask.ask_answer)
+    f.register("market_brief", ask.market_brief)
     return f

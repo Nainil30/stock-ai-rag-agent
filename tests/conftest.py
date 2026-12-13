@@ -30,8 +30,6 @@ def _isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         "API_TOKEN",
         "LLM_PROVIDER",
         "OLLAMA_HOST",
-        "TELEGRAM_BOT_TOKEN",
-        "TELEGRAM_CHAT_ID",
         "SHOW_AMOUNTS",
     ):
         monkeypatch.delenv(name, raising=False)

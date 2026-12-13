@@ -1,14 +1,12 @@
-"""Using it with your own portfolio: private config overlay, holdings import, targets, Telegram."""
+"""Using it with your own portfolio: private config overlay, holdings import, targets."""
 
 from __future__ import annotations
 
 import shutil
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
-from pydantic import SecretStr
 from typer.testing import CliRunner
 
 from stock_agent import service
@@ -19,8 +17,6 @@ from stock_agent.config import (
     ensure_local_config,
     local_config_path,
 )
-from stock_agent.notify import commands
-from stock_agent.notify.telegram import Telegram, TelegramNotConfigured, redact
 from stock_agent.portfolio.importer import HoldingsImportError, parse_holdings
 from stock_agent.portfolio.targets import Targets, drift_report
 from stock_agent.runtime import PACKAGE_ROOT
@@ -83,67 +79,6 @@ def test_drift_math() -> None:
     assert rows["B"].action == "buy" and rows["B"].amount == pytest.approx(200)
     with pytest.raises(ValueError, match="sum"):
         Targets(targets={"A": 0.8, "B": 0.4})
-
-
-class FakeHTTP:
-    def __init__(self, updates: list[dict[str, Any]] | None = None) -> None:
-        self.sent: list[dict[str, Any]] = []
-        self.updates = updates or []
-
-    def post(self, url: str, json: dict[str, Any], timeout: int) -> Any:
-        assert url.startswith("https://api.telegram.org/bot")
-        method = url.rsplit("/", 1)[1]
-
-        class R:
-            def __init__(self, result: Any) -> None:
-                self.result = result
-
-            def json(self) -> Any:
-                return {"ok": True, "result": self.result}
-
-        if method == "sendMessage":
-            self.sent.append(json)
-            return R({})
-        batch, self.updates = self.updates, []
-        return R(batch)
-
-
-def _settings(**kw: Any) -> Settings:
-    return Settings(telegram_bot_token=SecretStr("123:abc"), telegram_chat_id="42", **kw)
-
-
-def test_telegram_requires_config_and_redacts() -> None:
-    with pytest.raises(TelegramNotConfigured):
-        Telegram(Settings())
-    assert redact("NAV $12,345.67 up", show_amounts=False) == "NAV $••• up"
-    http = FakeHTTP()
-    Telegram(_settings(show_amounts=False), session=http).send("cash $500")
-    assert http.sent[0]["text"] == "cash $•••" and http.sent[0]["chat_id"] == "42"
-
-
-def test_telegram_only_answers_your_chat_and_approves_paper_orders(tmp_path: Path) -> None:
-    rt = runtime(tmp_path, Profile.PERSONAL)
-    service.run_daily(rt, date(2019, 2, 28))
-    oid = service.pending(rt)[0]["id"]
-    http = FakeHTTP(
-        [
-            {
-                "update_id": 1,
-                "message": {"chat": {"id": 999}, "text": f"/approve {oid}"},
-            },  # stranger
-            {"update_id": 2, "message": {"chat": {"id": 42}, "text": "/pending"}},
-            {"update_id": 3, "message": {"chat": {"id": 42}, "text": f"/approve {oid}"}},
-            {"update_id": 4, "message": {"chat": {"id": 42}, "text": "/status"}},
-        ]
-    )
-    Telegram(_settings(), session=http).listen(lambda t: commands.handle(rt, t), stop_after=3)
-    texts = [m["text"] for m in http.sent]
-    assert f"#{oid} BUY VOO" in texts[0]
-    assert texts[1] == f"Approved paper order #{oid}."
-    assert "NAV" in texts[2]
-    assert service.pending(rt) == []
-    assert "Unknown command" in commands.handle(rt, "/sell everything")
-    assert "Usage" in commands.handle(rt, "/approve")
 
 
 def test_cli_import_targets_and_privacy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -238,11 +173,7 @@ def test_cli_personal_commands_end_to_end(tmp_path: Path, monkeypatch: pytest.Mo
     res = r.invoke(app, ["portfolio", "export", "--out-dir", str(tmp_path / "out")])
     assert res.exit_code == 0 and (tmp_path / "out" / "lots.csv").exists()
     res = r.invoke(app, ["doctor"])
-    assert "private config overlay" in res.stdout and "Telegram" in res.stdout
-    res = r.invoke(app, ["telegram", "test"])
-    assert res.exit_code == 1 and "TELEGRAM_BOT_TOKEN" in res.stdout
-    res = r.invoke(app, ["telegram", "chat-id"])
-    assert res.exit_code == 1
+    assert "private config overlay" in res.stdout
     monkeypatch.setenv("SHOW_AMOUNTS", "false")
     get_settings.cache_clear()
     res = r.invoke(app, ["status"])

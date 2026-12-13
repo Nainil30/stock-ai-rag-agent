@@ -62,7 +62,8 @@ def check_prices(
             report.add("missing_trading_days", t, f"{len(missing)} missing, first {missing[0]}")
         ret = g["close"].pct_change()
         for d, r in zip(g["date"], ret, strict=True):
-            if pd.notna(r) and abs(r) > BIG_MOVE and (t, d) not in splits:
+            # ^-symbols are indices (e.g. ^VIX): no splits, and 50%+ days are real
+            if pd.notna(r) and abs(r) > BIG_MOVE and (t, d) not in splits and not t.startswith("^"):
                 report.add("big_move_without_split", t, f"{d} {r:+.1%}")
 
 

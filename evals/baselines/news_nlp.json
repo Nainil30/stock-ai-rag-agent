@@ -1,0 +1,12 @@
+{
+  "metrics": {
+    "lexicon_sentiment_acc": 0.725,
+    "lexicon_sentiment_macro_f1": 0.710605014952841,
+    "lexicon_event_acc": 0.75,
+    "llm_sentiment_acc": 0.725,
+    "llm_sentiment_macro_f1": 0.710605014952841,
+    "llm_event_acc": 0.75
+  },
+  "n": 40,
+  "live": false
+}

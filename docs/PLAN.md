@@ -8,9 +8,9 @@ Branch: `feat/rule-governed-portfolio-agent`. PR to `main` opens when the deploy
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-13 |
-| Current phase | Complete (no-access build) + personal use: private config overlay, holdings import, targets, Telegram, privacy mode. See docs/GETTING_STARTED.md |
+| Current phase | Complete (no-access build) + market intelligence (A11): news pipeline, multi-source RAG `ask`, text-to-SQL, market/ticker terminal views, grounded brief, 4 new eval suites. Telegram removed. See README, docs/AI_CONCEPTS.md |
 | Last green commit | `159ff6e` (CI green: ruff, mypy, pytest on 3.11/3.12, gitleaks) |
-| Next step | None required. Optional: set SEC_USER_AGENT for full XBRL history; run `eval run --live` / `eval compare-models` on bigger local models |
+| Next step | None required. Optional: news reranker, query decomposition, larger labelled news set; run `eval run --live` on bigger local models |
 
 A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC sections listed for the current phase.
 
@@ -28,6 +28,7 @@ A fresh session should: read this file, `docs/DECISIONS.md`, then the SPEC secti
 | A7 [8] | Rule compiler, weekly narrator, guardrails, all eval suites + gate, judge calibration (≥50 labels, κ), model comparison, OTel → self-hosted Langfuse tracing | 11.1, 11.2, 11.6, 11.7, 14, 16 | offline evals green + gate; one live eval run recorded; model table | done |
 | A8 [9] | Rule-tuning copilot + code-computed verdict policy | 11.4 | trajectory suite ≥ thresholds; verdict-by-code test | done |
 | A9 [10] | FastAPI, read-only MCP, Docker, compose (app + Langfuse), demo deploy, forward-test cron | 15.2, 15.3, 17 | demo URL live; cron ran once; MCP tools tested; **open PR** | done (hosted deploy and nightly cron removed by owner request) |
+| A11 | Market intelligence: free news pipeline (Google News RSS, Yahoo, Wikipedia Current Events), NLP + signals + event study, multi-source RAG with router / text-to-SQL / CRAG / verification, market + ticker terminal, brief, API/MCP/dashboard pages, evals (news_nlp, router, text_to_sql, ask) | addendum (owner request) | offline evals gated; live AI evals recorded; docs (README, AI_CONCEPTS, DEMO_SCRIPT) | done |
 | A10 [11] | README, CASE_STUDY, ADRs, EVALS.md, final CLAUDE.md | 19 | every number traceable to a command | done |
 | A11 [12] | Dashboard (React + Vite + TS) | 15.4 | all pages render in demo mode; CI build | done |
 | A12 [13] | Optional: FF5 + MOM regression, Playwright smoke | 13.7 | — | todo |

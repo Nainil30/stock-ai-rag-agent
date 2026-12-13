@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import App from "../App";
 import { Approvals, Rules } from "../pages/Rules";
 import { Overview } from "../pages/Portfolio";
+import { AskPage, MarketPage } from "../pages/Intel";
 
 const fixtures: Record<string, unknown> = {
   "/api/v1/meta": { profile: "demo", demo: true, llm_provider: "fake" },
@@ -21,6 +22,16 @@ const fixtures: Record<string, unknown> = {
     trace: [{ rule_id: "R05", decision: "pass", reason: "reserve ok" }] }],
   "/api/v1/rules": { hash: "abc", markdown: "1. Put $100 into the index", rules: [{ id: "R01", name: "monthly_index_buy", kind: "scheduled", applies_to: "index", enabled: true, params: { amount: 100 } }] },
   "/api/v1/rules/changelog": { markdown: "| date | change |" },
+  "/api/v1/market": {
+    as_of: "2024-06-28", regime: "uptrend, calm",
+    indices: [{ symbol: "SPY", name: "S&P 500", last: 544.22, "1D": -0.004, "1W": -0.001, "1M": 0.034, YTD: 0.145, "1Y": 0.247 }],
+    sectors: [{ symbol: "XLK", name: "Technology", last: 226.23, "1D": -0.001, "1W": -0.009, "1M": 0.054, YTD: 0.175, "1Y": 0.324 }],
+    cross_asset: [], rates: [{ series: "DGS10", name: "10-year Treasury yield", date: "2024-06-27", value: 4.29, chg_1w_bp: 4, chg_1m_bp: -25 }],
+    vix: { last: 12.44, percentile_1y: 0.07 }, breadth: { pct_above_sma200: 0.8, pct_above_sma50: 0.6, n: 5 },
+    news_mood: { mood: 0.3, label: "risk-on" },
+    top_stories: [{ date: "2024-06-28", title: "Inflation cools", publisher: "W", url: "", sentiment: 0.5, llm_sentiment: null, event: "macro", sources: 1, tickers: [] }],
+    calendar: { next_fomc: "2024-07-30", earnings_next_14d: [{ ticker: "JPM", date: "2024-07-12" }] },
+  },
 };
 
 const posts: string[] = [];
@@ -30,6 +41,14 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push(url);
+      if (url.endsWith("/ask")) {
+        return new Response(JSON.stringify({
+          question: "q", as_of: "2024-06-28", answer: "MSFT closed at 446.95. [px:MSFT]", abstained: false, confidence: "high",
+          route: { sources: ["prices"], tickers: ["MSFT"] }, sentences: [{ text: "MSFT closed at 446.95.", cites: ["px:MSFT"] }],
+          evidence: [{ id: "px:MSFT", kind: "price", text: "MSFT last close 446.95", date: "2024-06-28", title: "", url: "" }],
+          sql: null, dropped: [], trace: ["route: sources=['prices']", "verified 1 sentences, dropped 0"],
+        }), { status: 200 });
+      }
       return new Response(JSON.stringify({ status: "applied" }), { status: 200 });
     }
     const body = fixtures[url];
@@ -71,4 +90,20 @@ test("app renders the demo badge and switches pages", async () => {
   expect(await screen.findByText(/DEMO · fixture data/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("tab", { name: /Rules$/ }));
   expect(await screen.findByText(/compiled rules.yaml/i)).toBeInTheDocument();
+});
+
+test("market monitor shows indices, rates and the regime", async () => {
+  wrap(<MarketPage />);
+  expect(await screen.findByText("uptrend, calm")).toBeInTheDocument();
+  expect(screen.getByText("S&P 500")).toBeInTheDocument();
+  expect(screen.getByText("10-year Treasury yield")).toBeInTheDocument();
+  expect(screen.getByText(/JPM 2024-07-12/)).toBeInTheDocument();
+});
+
+test("ask page shows a cited answer and the pipeline trace", async () => {
+  wrap(<AskPage />);
+  fireEvent.click(screen.getByRole("button", { name: "ASK" }));
+  expect(await screen.findByText("MSFT closed at 446.95.")).toBeInTheDocument();
+  expect(screen.getByText(/verified 1 sentences/)).toBeInTheDocument();
+  expect(posts).toContain("/api/v1/ask");
 });

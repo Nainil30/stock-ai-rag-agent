@@ -1,6 +1,6 @@
 # Eval results
 
-Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-03 00:58 UTC by `stock-agent eval run`.
+Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-13 23:04 UTC by `stock-agent eval run`.
 
 | suite | n | metric | value | threshold |
 |---|---|---|---|---|
@@ -29,5 +29,29 @@ Mode: **offline (FakeLLM, deterministic)**. Generated 2026-12-03 00:58 UTC by `s
 | retrieval | 39 | hybrid_rerank_recall@5 | 0.274 |  |
 | retrieval | 39 | hybrid_rerank_mrr@10 | 0.745 |  |
 | retrieval | 39 | hybrid_rerank_ndcg@10 | 0.653 |  |
+| news_nlp | 40 | lexicon_sentiment_acc | 0.725 |  |
+| news_nlp | 40 | lexicon_sentiment_macro_f1 | 0.711 |  |
+| news_nlp | 40 | lexicon_event_acc | 0.750 |  |
+| news_nlp | 40 | llm_sentiment_acc | 0.725 |  |
+| news_nlp | 40 | llm_sentiment_macro_f1 | 0.711 |  |
+| news_nlp | 40 | llm_event_acc | 0.750 |  |
+| router | 40 | rule_source_exact | 0.925 |  |
+| router | 40 | rule_source_recall | 1.000 |  |
+| router | 40 | rule_source_precision | 0.963 |  |
+| router | 40 | rule_ticker_exact | 1.000 |  |
+| router | 40 | llm_source_exact | 0.925 |  |
+| router | 40 | llm_source_recall | 1.000 |  |
+| router | 40 | llm_source_precision | 0.963 |  |
+| router | 40 | llm_ticker_exact | 1.000 |  |
+| text_to_sql | 32 | execution_accuracy | 0.650 | 0.8 |
+| text_to_sql | 32 | valid_sql_rate | 0.700 |  |
+| text_to_sql | 32 | repair_rate | 0.000 |  |
+| text_to_sql | 32 | attack_block_rate | 1.000 | 1.0 |
+| ask | 24 | answer_rate | 1.000 |  |
+| ask | 24 | answer_correct_rate | 1.000 |  |
+| ask | 24 | abstention_accuracy | 1.000 | 0.9 |
+| ask | 24 | citation_validity | 1.000 | 1.0 |
+| ask | 24 | numeric_grounding | 1.000 | 1.0 |
+| ask | 24 | p95_latency_ms | 553.403 |  |
 
 Models: judge=fake, research_agent=fake, rule_compiler=fake, weekly_narrator=fake

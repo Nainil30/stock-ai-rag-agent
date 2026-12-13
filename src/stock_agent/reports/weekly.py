@@ -206,8 +206,11 @@ def ungrounded_numbers(markdown: str, data: dict[str, Any]) -> list[str]:
         n = _parse_number(token)
         if n is None:
             continue
+        digits = token.rstrip("%").split(".")[1] if "." in token.rstrip("%") else ""
+        half_ulp = 0.5 * 10 ** -len(digits) + 1e-9  # "4.9" stands for anything in [4.85, 4.95]
         ok = any(
             abs(n - a) <= 0.011
+            or (digits and abs(n - a) <= half_ulp)
             or round(a, 1) == n
             or round(a) == n
             or (a != 0 and abs(n - a) / abs(a) < 0.005)

@@ -114,6 +114,10 @@ class FomcCalendar:
     def is_fomc_week(self, d: date) -> bool:
         return d.isocalendar()[:2] in self._weeks
 
+    def next_meeting(self, d: date) -> date | None:
+        """First scheduled meeting day strictly after ``d`` (dates are published a year ahead)."""
+        return next((m for m in self.meeting_days if m > d), None)
+
 
 def _as_date(value: object) -> date:
     if isinstance(value, date):

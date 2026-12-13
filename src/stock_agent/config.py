@@ -48,8 +48,6 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "anthropic", "fake"] = "ollama"
     ollama_host: str = "http://localhost:11434"
 
-    telegram_bot_token: SecretStr | None = None
-    telegram_chat_id: str | None = None
     show_amounts: bool = True  # False = privacy mode for demos / screen sharing
 
     api_token: SecretStr | None = None
@@ -62,8 +60,6 @@ class Settings(BaseSettings):
         "langfuse_secret_key",
         "api_token",
         "sec_user_agent",
-        "telegram_bot_token",
-        "telegram_chat_id",
         mode="before",
     )
     @classmethod

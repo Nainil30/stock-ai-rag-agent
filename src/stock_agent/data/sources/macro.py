@@ -78,3 +78,21 @@ def fetch_french_factors() -> pd.DataFrame:
     mom = mom.rename(columns={mom.columns[1]: "mom"})
     df = ff5.merge(mom[["date", "mom"]], on="date", how="inner")
     return df[["date", "mkt_rf", "smb", "hml", "rmw", "cma", "mom", "rf"]]
+
+
+FRED_SERIES_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+
+
+def parse_fred_csv(series: str, text: str) -> pd.DataFrame:
+    df = pd.read_csv(io.StringIO(text))
+    df.columns = ["date", "value"]
+    df["date"] = pd.to_datetime(df["date"]).dt.date
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    df = df.dropna().reset_index(drop=True)
+    df.insert(0, "series", series)
+    return df
+
+
+def fetch_fred_series(series: str) -> pd.DataFrame:
+    """Any FRED series as (series, date, value), keyless CSV endpoint."""
+    return parse_fred_csv(series, get(FRED_SERIES_CSV.format(series=series)).text)

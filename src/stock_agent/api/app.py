@@ -89,6 +89,12 @@ class Jobs:
         return jid
 
 
+class AskBody(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    as_of: date | None = None
+    rule_router: bool = False
+
+
 def create_app(rt: Runtime | None = None) -> FastAPI:
     runtime = rt or build_runtime()
     jobs = Jobs()
@@ -144,6 +150,58 @@ def create_app(rt: Runtime | None = None) -> FastAPI:
             "llm_provider": runtime.settings.effective_llm_provider,
             "show_amounts": runtime.settings.show_amounts,
         }
+
+    # ------------------------------------------------------------------ market intelligence
+    def _bad(exc: Exception) -> HTTPException:
+        return HTTPException(404, str(exc))
+
+    @r.get("/market")
+    def market(as_of: date | None = None) -> dict[str, Any]:
+        from stock_agent.terminal import pages  # noqa: PLC0415
+
+        return pages.market_page(runtime, as_of)
+
+    @r.get("/terminal/{ticker}")
+    def terminal(ticker: str, as_of: date | None = None) -> dict[str, Any]:
+        from stock_agent.terminal import pages  # noqa: PLC0415
+
+        try:
+            return pages.ticker_page(runtime, ticker, as_of)
+        except ValueError as exc:
+            raise _bad(exc) from exc
+
+    @r.get("/news")
+    def news(
+        ticker: str | None = None, as_of: date | None = None, days: int = 14, limit: int = 30
+    ) -> list[dict[str, Any]]:
+        from stock_agent.news.pipeline import NewsStore  # noqa: PLC0415
+        from stock_agent.terminal.pages import stories  # noqa: PLC0415
+
+        d = as_of or date.today()
+        df = NewsStore(runtime.warehouse).query(ticker, d, days, None, market=ticker is None)
+        return stories(df, ticker.upper() if ticker else None, limit) if not df.empty else []
+
+    @r.post("/ask", dependencies=W)
+    def ask_route(body: AskBody) -> dict[str, Any]:
+        from stock_agent.agents_wiring import llm_for, retriever_for  # noqa: PLC0415
+        from stock_agent.ask.agent import ask  # noqa: PLC0415
+
+        res = ask(
+            runtime,
+            llm_for(runtime),
+            body.question,
+            body.as_of,
+            retriever_for(runtime),
+            use_llm_router=not body.rule_router,
+        )
+        return res.to_dict()
+
+    @r.get("/brief", dependencies=W)
+    def brief_route(as_of: date | None = None) -> dict[str, Any]:
+        from stock_agent.agents_wiring import llm_for  # noqa: PLC0415
+        from stock_agent.terminal.brief import brief  # noqa: PLC0415
+
+        return brief(runtime, llm_for(runtime), as_of)
 
     @r.get("/portfolio")
     def portfolio() -> dict[str, Any]:

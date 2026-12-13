@@ -62,9 +62,51 @@ Non-obvious choices, newest last. Big ones also get an ADR in `docs/adr/`.
   file is clean. It refuses to overwrite a ledger with orders unless `--replace`.
 - **Targets suggest; rules decide.** Underweights become intents (all 20 rules still apply). Overweights
   are suggestions only, because sells belong to the rules and to the user (P1).
-- **Telegram is an approval surface, not an order surface.** It answers the configured chat id only. It
-  can approve or reject existing paper orders but cannot create orders, change rules or edit the
-  watchlist. It never logs the token. `SHOW_AMOUNTS=false` masks amounts there, in the CLI and in the
-  dashboard.
+- **Privacy mode masks amounts everywhere.** `SHOW_AMOUNTS=false` masks dollar amounts in the CLI and the
+  dashboard; weights stay visible.
 - **SEC contact no longer required by `init`.** Free yfinance statements are the default; SEC stays an
   optional upgrade.
+
+## Market intelligence and multi-source RAG (2026-12)
+
+The project was refocused from a personal-use portfolio tool towards an AI/RAG showcase. A Telegram bot
+added earlier was removed: it was a deployment convenience, not an AI concept, and it added secrets
+to manage.
+
+- **News sources are free and keyless.**
+  - Google News RSS search gives history: date windows via `after:`/`before:`, at most ~100 items per
+    window, so it is queried month by month.
+  - yfinance `Ticker.news` gives live headlines.
+  - Wikipedia Current Events (MediaWiki API, 50 days per request) is CC BY-SA, so it is the only news
+    text committed as fixtures.
+  - GDELT was tried and rate-limited (HTTP 429) from this IP, so it is not a dependency.
+- **Headlines only, never article bodies.** That keeps fetches light and avoids copying articles.
+  Google/Yahoo headlines stay in gitignored `data/`.
+- **`available_date` is the point-in-time key for news.** A headline after the 16:00 ET close counts
+  from the next day. The `news` table stores both timestamps.
+- **The lexicon stays the primary scorer; LLM labels are stored beside it.** The lexicon is free,
+  instant and explainable, and the `news_nlp` eval shows where the LLM helps. LLM labels never feed a
+  trade decision (P1). The rules engine does not read news at all.
+- **The event study clusters by date.** Stocks co-move on the same day, so the bootstrap resamples
+  dates (bincount weights), not ticker-days; row resampling would understate the CIs.
+- **Text-to-SQL is safe by construction, not by prompt.**
+  - The model sees only five views re-created per question with the as-of date as a literal.
+  - Statements are parsed with DuckDB's `json_serialize_sql` and the AST is walked: one SELECT, a view
+    allowlist (CTE names allowed), no table functions, then a forced `LIMIT 200`.
+  - A 12-attack red team is gated at 100% blocked.
+- **Corrective RAG uses a cheap lexical grader, not an LLM grader.**
+  - Coverage counts the question's specific terms; generic words and the company's own aliases are
+    excluded.
+  - Capitalised names that aren't known companies must appear in the passage. This was found by the
+    eval: "Zorblax Corp's market cap" matched unrelated "market cap" stories.
+  - An LLM grader would cost a call per passage on local CPU models.
+- **Guards run before any LLM call.** Buy/sell advice and questions about dates after the as-of date
+  are refused by regex, so no prompt can talk around them.
+- **Number verification allows display rounding.** "4.9%" is accepted for 4.853% (half a unit in the
+  last shown digit). The brief also accepts fractions shown as percentages.
+- **Terminal pages are computed, not generated.** No LLM is involved in the market or ticker views,
+  so every number is exact and point-in-time. `--live` extras (analysts, short interest, insiders,
+  options) are clearly labelled as *not* point-in-time.
+- **Market-monitor ETFs store their split actions.** The Select Sector SPDRs split in December 2025
+  and USO reverse-split in 2020; without the actions, quality checks and returns would see ±50% days.
+
